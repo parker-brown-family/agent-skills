@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, and a document shown inside a themed site wears the theme with the original one click away. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, keyboard shortcuts, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, and a document shown inside a themed site wears the theme with the original one click away. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, keyboard shortcuts, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -169,6 +169,35 @@ reads as a hole.
 
 **L3. Check both, every time.** Render each page in both schemes and look at both, and run the contrast check in each
 (`page.emulateMedia({ colorScheme: 'dark' })` in Playwright). A scheme nobody rendered is a scheme that is broken.
+
+## 9. An embedded demo is somebody else's site, and looks it
+
+A pitch page shows a prospect their own site, running inside ours. Over one evening on 2026-11-27 Parker took a
+version where the two blended into one where nobody could mistake where we stop and they begin. His notes, in order:
+*"switching between light and dark will not affect outer Brown Family Sports panel"*, *"the NOTES should be themed
+DIFFERENT than the display site … right now it is a bit too integrated"*, and *"the border over the DEMO … a bit more
+depth to the border + a DISTINCT colour to create separation"*.
+
+**E1. Three layers, three colours, never shared.** The host frame wears the host's theme, always. The embedded demo
+wears the client's palette. Any tool laid over the demo (notes, highlights, hover tags) wears a third, fixed palette.
+Give each layer its own custom properties (for example `--bg` on `:root`, the same names redefined on `.site`, and
+`--rv-*` for the tool, defined once and never redefined inside the demo). A tool that reads `var(--accent)` inside the
+demo picks up the client's accent and looks like part of their site; that is how the first version failed.
+
+**E2. The demo's settings change only the demo.** Light/dark, language and device switches act on the demo alone, and
+say so where they sit ("preview settings, which change only the preview"). Store the demo's scheme apart from the
+host's (an attribute such as `data-preview-scheme`, its own `localStorage` key) and set it before first paint. A
+host control that is not about the demo (a notes list, a contact button) lives in the host's own bar, never among the
+demo's switches.
+
+**E3. Frame the demo as a device.** Put it in a bezel with depth (a dark gradient, an inner highlight, a layered drop
+shadow) and a ring in a colour neither the host nor the client uses, so the edge reads at a glance. On a laptop view,
+add browser chrome with the client's own address; on a phone view, a phone body. The same bezel goes on any recording
+of the demo.
+
+**E4. Check the separation, not just the look.** In a headless browser, switch the demo to dark and assert the host
+frame's computed colours did not change and the demo's did; assert the tool's outline is the same colour over both of
+the demo's schemes; assert the bezel's ring colour is present. Screenshots for a person, assertions for the next agent.
 
 ## Check before handing over
 
