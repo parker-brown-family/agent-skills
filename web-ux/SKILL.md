@@ -404,6 +404,15 @@ screen. A sentence that explains a control becomes two or three words beside it,
 many words"*. Material for a later step (preparing for the reply, say) is a view of its own beside the overview, never
 a fold at the bottom of the first.
 
+**T14. What goes with every item belongs to the page, top right.** A document or tool that any item might need (a
+supporting file to attach, a template, a reference sheet) sits in the top band, at the right, on every pile, with the same
+controls an item's own files have. It was first offered as a row under only those items whose form had a slot for it,
+and marked "maybe" where the form was unread. The answer was no: it *"must be on the parent page... just in case it gets
+missed - top right!"* A control that is sometimes there teaches the reader not to look for it. An item may still say
+"this one has a slot for it", pointing up at the control. Whatever is added to the band, measure the band afterwards
+at the working window's width: this one made it 58 px too wide, hidden by the page's own no-scroll rule until the check
+compared content width with window width (T1, T2).
+
 **T11. Check it by working it, headless** (`scripts/triage-screen.mjs`): at each window size the page cannot scroll,
 even when asked to, and the way out is on screen; the wheel moves the belt and not the page; a press on a card's own
 button leaves the open item alone; a press on the card opens it.
