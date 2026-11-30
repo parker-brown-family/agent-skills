@@ -621,11 +621,16 @@ class AgeBadgeTests(unittest.TestCase):
 
     def test_the_pane_names_its_project(self):
         found = brief.td_project({'TD_SESSION': '1', 'TD_PANE_ID': '397'}, self.home)
-        self.assertEqual(found, {'name': 'HALO', 'letter': 'H'})
+        self.assertEqual(found, {'name': 'HALO', 'symbol': 'Ha'})
 
     def test_brief_project_overrides_the_layout(self):
         found = brief.td_project({'BRIEF_PROJECT': 'terminal delight', 'TD_SESSION': '1', 'TD_PANE_ID': '397'}, self.home)
-        self.assertEqual(found, {'name': 'terminal delight', 'letter': 'T'})
+        self.assertEqual(found, {'name': 'terminal delight', 'symbol': 'Td'})
+
+    def test_symbols_read_like_elements(self):
+        for name, symbol in (('HALO', 'Ha'), ('HCVIDEO', 'Hc'), ('HCVIDEO-MARKET', 'Hm'), ('terminal delight', 'Td'),
+                             ('MISSED HARM', 'Mh'), ('Little Lampada Faith', 'Ll'), ('X', 'X'), ('--', None)):
+            self.assertEqual(brief.project_symbol(name), symbol, name)
 
     def test_unknown_is_none_never_a_guess(self):
         for environ in ({}, {'TD_SESSION': '1'}, {'TD_SESSION': '1', 'TD_PANE_ID': '999'},
@@ -643,7 +648,7 @@ class AgeBadgeTests(unittest.TestCase):
         page = brief.read(out)
         self.assertIn('data-brief-age', page)
         meta = json.loads(re.search(r'id="brief-meta">(.*?)</script>', page, re.S).group(1))
-        self.assertEqual(meta['project'], {'name': 'HALO', 'letter': 'H'})
+        self.assertEqual(meta['project'], {'name': 'HALO', 'symbol': 'Ha'})
         self.assertRegex(meta['built_at'], r'^\d{4}-\d\d-\d\dT\d\d:\d\dZ$')
 
     def test_build_without_a_project_leaves_it_absent(self):
