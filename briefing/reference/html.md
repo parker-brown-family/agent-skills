@@ -41,7 +41,7 @@ In Terminal Delight, the native reader can submit comments into the original HTM
 
 ## Tab badge
 
-`html` adds `assets/age-badge.js` to every page. It draws the tab's icon as inline SVG, so nothing is fetched: the project letter on top, the age below, on a fill that reddens in ten steps Parker set on 2026-11-30.
+`html` adds `assets/age-badge.js` to every page. It draws the tab's icon as inline SVG, so nothing is fetched: the project's two-letter symbol on top, capital then lowercase like an element (HALO is Ha, terminal delight is Td: two words give their initials, one word its first two letters), and the age below, both as large as the 32-unit icon allows, on a fill that reddens in ten steps Parker set on 2026-11-30.
 
 | Age | Label | Fill |
 |---|---|---|
@@ -56,7 +56,7 @@ In Terminal Delight, the native reader can submit comments into the original HTM
 | 3–7 days | 3d … 6d | `#b02c24` |
 | 7 days or more | 1w … 9w, then old | `#8f1d1d` |
 
-The age counts from `built_at` in `brief-meta`, which a rebuild of unchanged content keeps. It never uses the file's modification time: a reading session saves into the file and would make an old brief look new. With no `built_at` the badge is grey with `?`. The project comes from `BRIEF_PROJECT`, or from the Terminal Delight session layout (`~/.config/terminal-delight/sessions/$TD_SESSION.toml`, the tab holding `$TD_PANE_ID`), and is stored as `brief-meta.project`; when neither answers, the field is absent and the letter is `?`. The script redraws every minute (a background tab's timer runs at most once a minute), on `visibilitychange` and on `focus`, and appends the project and the local build date to `document.title` at run time. At 16 pixels the colour carries the age and the label is barely legible; it reads at the laptop's 1.6 scale.
+The age counts from `built_at` in `brief-meta`, which a rebuild of unchanged content keeps. It never uses the file's modification time: a reading session saves into the file and would make an old brief look new. With no `built_at` the badge is grey with `?`. The project comes from `BRIEF_PROJECT`, or from the Terminal Delight session layout (`~/.config/terminal-delight/sessions/$TD_SESSION.toml`, the tab holding `$TD_PANE_ID`), and is stored as `brief-meta.project`; when neither answers, the field is absent and the symbol is `?`. The script redraws every minute (a background tab's timer runs at most once a minute), on `visibilitychange` and on `focus`, and appends the local build date to `document.title` at run time; the project's name is never shown. At 16 pixels the colour carries the age and the label is barely legible; it reads at the laptop's 1.6 scale.
 
 ## Visible-time record saves
 

@@ -1011,11 +1011,14 @@ def utc_minute(now=None):
     return (now or datetime.now(timezone.utc)).strftime('%Y-%m-%dT%H:%MZ')
 
 
-def project_letter(name):
-    for character in name:
-        if character.isalnum():
-            return character.upper()
-    return None
+def project_symbol(name):
+    """Two letters, capital then lowercase, like an element: the first two words' initials, or a single word's first two letters."""
+    words = re.findall(r'[A-Za-z0-9]+', name)
+    if not words:
+        return None
+    if len(words) > 1:
+        return words[0][0].upper() + words[1][0].lower()
+    return words[0][0].upper() + words[0][1:2].lower()
 
 
 def td_project(environ=None, home=None):
@@ -1028,7 +1031,7 @@ def td_project(environ=None, home=None):
     environ = os.environ if environ is None else environ
     named = (environ.get('BRIEF_PROJECT') or '').strip()
     if named:
-        return {'name': named, 'letter': project_letter(named)} if project_letter(named) else None
+        return {'name': named, 'symbol': project_symbol(named)} if project_symbol(named) else None
     session, pane = environ.get('TD_SESSION'), environ.get('TD_PANE_ID')
     if not session or not pane or not pane.isdigit() or '/' in session:
         return None
@@ -1053,8 +1056,8 @@ def td_project(environ=None, home=None):
         if isinstance(tab, dict) and holds(tab.get('node')):
             for project in layout.get('projects', []):
                 if isinstance(project, dict) and project.get('id') == tab.get('project') and project.get('name'):
-                    letter = project_letter(str(project['name']))
-                    return {'name': str(project['name']), 'letter': letter} if letter else None
+                    symbol = project_symbol(str(project['name']))
+                    return {'name': str(project['name']), 'symbol': symbol} if symbol else None
             return None
     return None
 
