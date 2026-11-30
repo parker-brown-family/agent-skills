@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, keyboard shortcuts, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -233,6 +233,87 @@ dialog opened. Clear, then assert empty and that the button now reads Undo; Undo
 exactly. Click the centre of each small target's group and assert its action ran. Read the grid's top before and after
 the first paint and assert it did not move.
 
+## 11. A queue you work through: the triage screen
+
+Some work is a queue of small jobs that each end somewhere else: a message to send, a call to make, a form to fill on
+another site, a reply to write. Every item needs the same four things in the same order. Take it in quickly, decide,
+do the act elsewhere, record that it went. A long page of full cards makes a person read everything to decide anything.
+This screen has been built twice, first for an outreach queue where each card was a person to contact, then for a week
+of forty-two things to send. The second time took two rounds of drawings to arrive back where the first had ended, so
+start here. Parker, 2026-11-30, choosing it: *"I really like the Never Scrolls, I really like the lateral conveyor belt
+feel"*, and of the long list it replaced: *"I want the triage to be bubbled up to the top."*
+
+```text
+┌ bar ─ which pile (to do · done · dropped) ──────────── what is playing ┐
+├ belt ─ [card][card][card][card][card] →  one card per item, sideways   ┤
+├ open item ───────────────────────────────────────────┬─ the way out ───┤
+│ main workspace: what to know, what to hand over,      │  ↗ the act     │
+│ a note of your own. The only part that scrolls.       │  quiet links   │
+├ foot ─ counts · whether it is saving ─────────────────┴────────────────┘
+```
+
+**T1. One screen, and the page never scrolls.** Four rows fill the window: bar, belt, the open item, foot. The belt
+moves sideways and the open item's main workspace scrolls when it is long, *"but that's all"*. Set the height on the
+page (`100dvh`, `overflow: hidden`) and give the growing row `minmax(0, 1fr)`, or the first long item makes the page
+scroll again. A hidden overflow still scrolls when a script asks it to, so bring a card into view by setting the
+belt's own `scrollLeft`, never with `scrollIntoView`.
+
+**T2. Measure the window the person works in, not the monitor.** Ask which screen and how it is tiled, then draw at
+that size. *Specimen:* the list this replaced was judged "squashed" in a three-column drawing. Measured, a card had
+744 px of a 1,056 px window, because a panel docked on the right held 280. The triage screen takes the whole window
+and docks nothing.
+
+**T3. The belt is one card per item, every card the same size, with a gap between them.** *"I don't want them rolling
+together. I want a little bit of distinction in space between entries, even if they are collapsed."* A card carries
+only what decides whether to open it: whose it is, what it is, the number that ranks it, and its state. Long text is
+cut with an ellipsis so no card grows. The wheel over the belt moves the belt.
+
+**T4. A card's buttons do their own job and do not open the card.** A card has two: take it in (play a spoken summary,
+or peek) and go (open the act in a new tab). *"Clicking on either one of these will not open the triage card in the
+main workspace ... clicking on the card itself will open"* it. So a person can listen down the belt, or go straight
+out, without losing the item open below. In the belt's click handler, return early when the press landed on a
+card's own control.
+
+**T5. The open item is two panels, and the name is said once.** The main workspace is on the left: what to know before
+acting, what to hand over, a note box. The way out is on the right: everything that leaves the page, with the act
+itself as one large target and the lesser links under it. *"It's nice to see some big white space kind of area where
+we're going to navigate ... moving out the door should be a free-flowing feeling."* Links that leave the page never go
+along the bottom as plain text, where each item ends in a hunt. The belt card already names the item, so the open
+item states it once, in its head.
+
+**T6. Fill says what a control is for.** Three treatments, so the roles hold even in a theme whose accents are all
+one hue. **Solid** is the one thing to do or hand over. **Inverted** (light on a dark page) is the thing pressed on
+every item that is never the act: *"we're not going to act on the voice, but we are always going to be clicking the
+voice."* **Open**, an outline with room around it, is whatever leaves the page. *Specimen:* a first drawing told the
+roles apart by hue, on a wallpaper theme that set every accent to the same blue, and came back as "could use some
+variation in color".
+
+**T7. A decision marks the card where it stands.** Done, no and keep each dim or badge the card in place, and the
+counts change at once. The belt is laid out again only on load and when the pile is switched: kept items first, done
+ones on their own pile. Nothing moves under the pointer (H2). Give "keep" a mark of its own, because the person
+listens to many and comes back to the few.
+
+**T8. Every mark is saved off the page, and the page says whether it is saving.** Ticks kept only in the browser are
+lost with the browser. *Specimen:* a queue page was read in a viewer whose profile is thrown away at restart, and its
+ticks went with it: *"I feel like we might have lost progress."* A page opened from disk cannot write a file, so it
+posts each change to a small local helper that writes one beside it, with the time each value changed so the newer
+one wins. The foot says "saved" or, in plain words, "NOT saved". A test runs against a scratch helper and can never
+touch the real file.
+
+**T9. Missing is drawn as missing.** An item with no summary shows its play button dashed and says so. A date nobody
+recorded reads "not recorded". An item nobody scored reads "not scored", never a zero. *Specimen:* a card read "open
+Nov 30" for an item last checked that day, and was taken to mean it had opened that day, after the work on it was
+done: *"that seems impossible."* Name each date for what it is, and end the line of dates in the act itself, hollow until it is
+done: *"really the progress bar is a binary of did we send it or not."*
+
+**T10. One key for each step, and they rest while anything is typed.** Left and Right move along the belt; one key
+each plays, goes out, keeps, marks done and marks no (K8). A key that records something says what it did and undoes
+with the same key, because a stray press on "done" is a false record.
+
+**T11. Check it by working it, headless** (`scripts/triage-screen.mjs`): at each window size the page cannot scroll,
+even when asked to, and the way out is on screen; the wheel moves the belt and not the page; a press on a card's own
+button leaves the open item alone; a press on the card opens it.
+
 ## Check before handing over
 
 Run checks headless (Playwright against a local preview), never on someone's live desktop: focus changes and key
@@ -267,6 +348,16 @@ node scripts/overlay-keys.mjs http://localhost:8799/library/ --click '.book butt
 It clicks the opener and checks that focus is inside the overlay, that ↓ scrolls it, that → comes to rest on the next
 page, and that Esc puts focus back on the opener (rules K6 and K7). It exits 1 on any failure. Checked against a
 reader before and after the K6 fix: the old build exits 1 (focus on the button behind it, ↓ scrolls 0 px), the new one 0.
+
+```bash
+node scripts/triage-screen.mjs http://localhost:8799/queue/ --belt '#belt' --card '.tc' --sheet '.sheet' --scroller '.sh-main' --action 'button[data-voice]' --action 'a.go' --out 'a[data-apply]' --sizes 1056x928,1056x1880,700x900
+```
+
+It opens a triage screen (section 11) at each window size and checks that the page cannot scroll, that one item is open
+with the way out on screen, that the wheel over the belt moves only the belt, that a press on a card's own button leaves
+the open item alone, and that a press on the card opens it. No link is followed. It exits 1 on any failure. Checked
+against a page built this way (exit 0) and two broken copies of it: one whose card buttons also opened the card
+(exit 1, three failures) and one that let the page scroll (exit 1, five).
 
 Then do by hand what no script proves: search for the thing a person last failed to find, read the first card aloud, and
 reach the third result with the keyboard alone. Open every overlay with a click and press ↓ without touching the mouse
