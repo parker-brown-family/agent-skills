@@ -145,4 +145,6 @@ Hand over one primary artifact: the brief. Evidence notes, maps, backups and sou
 | The Omarchy wallpaper | Omarchy themes and `vips`; otherwise build with `--no-wall` for the stylesheet's own dark ground |
 | `tests/browser.mjs` | Node 22+ and Chromium or Chrome (`CHROMIUM=/path`); exit 77 means skipped, never passed |
 
+**A brief can hand over a video to post.** Give the source a `data-post-kit` section, first on the page: the film with **⇱ drag** (the real file at the pointer, through a local drag helper) and two copy cards, **a) the post**, short and quippy and reading like a person's post, and **b) the follow-up**, a reply carrying every story's link, Terms of the Art if any, and a little more explanation. `html` inlines the kit. Markup, the drag helper's contract and the checks: [Posting](reference/posting.md).
+
 Video briefs are not built yet. If one is requested, read the [MP4 earmark](README.md#mp4) and say so; do not claim this skill can produce or annotate video.

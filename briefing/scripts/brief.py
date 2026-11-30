@@ -706,6 +706,11 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
     if '</script' in age_js.lower():
         raise Refusal('age badge script contains a closing script tag')
     payload += '<script>' + read(LOOK / 'assets/sections.js') + '</script><script>' + note_js + '</script><script>' + bridge + '</script><script>' + reading_js + '</script><script>' + age_js + '</script>'
+    if 'data-post-kit' in text:  # a brief that hands over a video to post (reference/posting.md)
+        post_js = read(HERE / 'assets/post-kit.js')
+        if '</script' in post_js.lower():
+            raise Refusal('posting kit contains a closing script tag')
+        payload += '<script>' + post_js + '</script>'
     text = text.replace('<!--BRIEF:head-->', head).replace('<!--BRIEF:notes-->', payload)
     # Validate all islands, and that the page fingerprints as its source did, before touching the previous file.
     notes(text)
