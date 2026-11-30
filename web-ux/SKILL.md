@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, and a document shown inside a themed site wears the theme with the original one click away. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, keyboard shortcuts, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, keyboard shortcuts, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -151,6 +151,87 @@ stored marks never change and switching back to Paper shows them as they were ma
 measured 4.2 : 1 over a bright painting; the built reader, where its own dimming layer sits under the glass, measured
 8.7 : 1 at worst across five themes and seven wallpapers. Only the live number decides. Sample the ground beside the text
 in a headless screenshot and compute it against the theme's ink.
+
+## 8. Light and dark both ship
+
+Parker, 2026-11-27, reviewing a client site mock: *"Light mode, dark mode, I think is just a given for building any
+websites ever at all."* A site built in one scheme was being shown to a client with no way to see the other, so the
+first time she opened it on a phone set to dark she would have seen something nobody had looked at.
+
+**L1. Every site has both schemes, and the reader can choose.** Follow `prefers-color-scheme` on first load, offer a
+visible switch, and remember the choice (`localStorage`). Set the scheme before first paint (a class on `<html>` from an
+inline script in `<head>`), so a dark-mode reader never sees a white flash.
+
+**L2. Colours are tokens with a value for each scheme.** Write every colour once as a custom property and give it a
+light and a dark value. A literal colour in a rule is a colour that does not switch. Drawings and illustrations switch
+too: stroke and fill from the same tokens, or a dark variant of the picture; a light picture dropped onto a dark page
+reads as a hole.
+
+**L3. Check both, every time.** Render each page in both schemes and look at both, and run the contrast check in each
+(`page.emulateMedia({ colorScheme: 'dark' })` in Playwright). A scheme nobody rendered is a scheme that is broken.
+
+## 9. An embedded demo is somebody else's site, and looks it
+
+A pitch page shows a prospect their own site, running inside ours. Over one evening on 2026-11-27 Parker took a
+version where the two blended into one where nobody could mistake where we stop and they begin. His notes, in order:
+*"switching between light and dark will not affect outer Brown Family Sports panel"*, *"the NOTES should be themed
+DIFFERENT than the display site … right now it is a bit too integrated"*, and *"the border over the DEMO … a bit more
+depth to the border + a DISTINCT colour to create separation"*.
+
+**E1. Three layers, three colours, never shared.** The host frame wears the host's theme, always. The embedded demo
+wears the client's palette. Any tool laid over the demo (notes, highlights, hover tags) wears a third, fixed palette.
+Give each layer its own custom properties (for example `--bg` on `:root`, the same names redefined on `.site`, and
+`--rv-*` for the tool, defined once and never redefined inside the demo). A tool that reads `var(--accent)` inside the
+demo picks up the client's accent and looks like part of their site; that is how the first version failed.
+
+**E2. The demo's settings change only the demo.** Light/dark, language and device switches act on the demo alone, and
+say so where they sit ("preview settings, which change only the preview"). Keep the demo's scheme apart from the
+host's (an attribute such as `data-preview-scheme`) and set it before first paint, to the client's own default on every
+visit. Do not remember a visitor's last choice: *"be sure to default her site to light mode every time"*. A
+host control that is not about the demo (a notes list, a contact button) lives in the host's own bar, never among the
+demo's switches.
+
+**E3. Frame the demo as a device.** Put it in a bezel with depth (a dark gradient, an inner highlight, a layered drop
+shadow) and a ring in a colour neither the host nor the client uses, so the edge reads at a glance. On a laptop view,
+add browser chrome with the client's own address; on a phone view, a phone body. The same bezel goes on any recording
+of the demo.
+
+**E4. Check the separation, not just the look.** In a headless browser, switch the demo to dark and assert the host
+frame's computed colours did not change and the demo's did; assert the tool's outline is the same colour over both of
+the demo's schemes; assert the bezel's ring colour is present. Screenshots for a person, assertions for the next agent.
+
+## 10. A page someone plays with
+
+A pitch page that lets a prospect plan their week or pick what they would do is a toy before it is a form. Playing
+one on 2026-11-30, Parker hit four things in an hour: *"Every time I click and let go to add hours, it tries to add a
+note"*; *"for giving someone a tool to play with their schedule, they need to be able to instantly wipe the slate
+clean"*; a required item drawn as a switch, *"must give no indication this is optional!"*; and, caught by the test
+before he saw it, a grid that slid under the finger mid-drag.
+
+**P1. Clear is one tap, with Undo after it, never a confirm before it.** "Clear" wipes everything at once; for a few
+seconds the same button reads Undo and puts it all back exactly. Offer a smaller clear too (tap a row's name to clear
+that row). A confirm dialog makes clearing feel dangerous, and the point of a toy is that trying things costs nothing.
+
+**P2. A drag never ends as a click on something else.** A pointer pressed on one element and released over another
+fires `click` on their nearest common ancestor. If that ancestor (a section, a card) opens anything on click, every
+sloppy drag opens it. Do not hang click actions on containers of draggable things, and where a page-wide click handler
+exists, exclude the whole interactive region, not only its buttons.
+
+**P3. Small pieces get big targets.** When the visible thing is small (a pot, a dot, a square), its tap target is the
+whole column or row it stands in, label included. The centre of a group's bounding box can fall in the gap between its
+pieces, which is where a finger, and a headless `click()`, lands.
+
+**P4. Anything that changes size while someone paints has a fixed box.** A total that turns from words into a large
+numeral grows a line and pushes everything below it down under the finger, and the drag carries on into the next row.
+Give it a fixed height, and measure that the grid moved 0 px after the first paint (H1, H2).
+
+**P5. What is given looks given.** A required item is never drawn as a switch, not even a disabled one: it sits apart,
+above the choices, in words that do not hedge. Only optional things get controls.
+
+**P6. Check it by playing it, headless.** Press on a cell and release over the region's background, then assert no
+dialog opened. Clear, then assert empty and that the button now reads Undo; Undo, then assert the state came back
+exactly. Click the centre of each small target's group and assert its action ran. Read the grid's top before and after
+the first paint and assert it did not move.
 
 ## Check before handing over
 
