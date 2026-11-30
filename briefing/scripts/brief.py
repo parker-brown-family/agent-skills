@@ -670,6 +670,9 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
             'built_at': utc_minute(), **extras}
     if previous and previous.get('revision') == revision and not edited and previous.get('built_at'):
         meta['built_at'] = previous['built_at']  # same content: stamps made since the last build still count
+    project = td_project() or (previous.get('project') if previous else None)
+    if project:
+        meta['project'] = project  # absent means unknown, and the tab badge draws "?"
     if previous and retained and (retained[1] or retained[3]):
         # Format 1 has no per-comment content revision. Mixed-origin notes stay unknown, and so
         # do notes a reader left on hand-edited wording that this rebuild discards.
@@ -699,7 +702,10 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
     reading_js = read(HERE / 'assets/reading.js')
     if '</script' in reading_js.lower():
         raise Refusal('reading script contains a closing script tag')
-    payload += '<script>' + read(LOOK / 'assets/sections.js') + '</script><script>' + note_js + '</script><script>' + bridge + '</script><script>' + reading_js + '</script>'
+    age_js = read(HERE / 'assets/age-badge.js')
+    if '</script' in age_js.lower():
+        raise Refusal('age badge script contains a closing script tag')
+    payload += '<script>' + read(LOOK / 'assets/sections.js') + '</script><script>' + note_js + '</script><script>' + bridge + '</script><script>' + reading_js + '</script><script>' + age_js + '</script>'
     if 'data-post-kit' in text:  # a brief that hands over a video to post (reference/posting.md)
         post_js = read(HERE / 'assets/post-kit.js')
         if '</script' in post_js.lower():
@@ -1008,6 +1014,54 @@ def resolve(path, map_path):
 
 def utc_minute(now=None):
     return (now or datetime.now(timezone.utc)).strftime('%Y-%m-%dT%H:%MZ')
+
+
+def project_letter(name):
+    for character in name:
+        if character.isalnum():
+            return character.upper()
+    return None
+
+
+def td_project(environ=None, home=None):
+    """The left-bar project of the Terminal Delight pane building this brief, for the tab badge.
+
+    BRIEF_PROJECT names it outright. Otherwise the pane (TD_SESSION, TD_PANE_ID) is looked up in the
+    session's saved layout. Anything missing or unreadable answers None: the badge then draws "?",
+    because an unknown project is not a guessed one.
+    """
+    environ = os.environ if environ is None else environ
+    named = (environ.get('BRIEF_PROJECT') or '').strip()
+    if named:
+        return {'name': named, 'letter': project_letter(named)} if project_letter(named) else None
+    session, pane = environ.get('TD_SESSION'), environ.get('TD_PANE_ID')
+    if not session or not pane or not pane.isdigit() or '/' in session:
+        return None
+    try:
+        import tomllib
+    except ImportError:  # Python before 3.11 cannot read the layout; say unknown rather than parse by hand
+        return None
+    path = Path(home or Path.home()) / '.config/terminal-delight/sessions' / (session + '.toml')
+    try:
+        layout = tomllib.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+    def holds(node):
+        if isinstance(node, dict):
+            return node.get('pane_id') == int(pane) or any(holds(value) for value in node.values())
+        if isinstance(node, list):
+            return any(holds(value) for value in node)
+        return False
+
+    for tab in layout.get('tabs', []):
+        if isinstance(tab, dict) and holds(tab.get('node')):
+            for project in layout.get('projects', []):
+                if isinstance(project, dict) and project.get('id') == tab.get('project') and project.get('name'):
+                    letter = project_letter(str(project['name']))
+                    return {'name': str(project['name']), 'letter': letter} if letter else None
+            return None
+    return None
 
 
 def file_digest(path):
