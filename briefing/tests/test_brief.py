@@ -596,6 +596,72 @@ class BriefTests(unittest.TestCase):
             brief.build(self.src, self.out, 'another-brief', 'engineering')
 
 
+LAYOUT = """
+[[projects]]
+color = "#cc875c"
+id = 48
+name = "HALO"
+
+[[tabs]]
+name = "Monday"
+project = 48
+[tabs.node.Leaf]
+pane_id = 397
+"""
+
+
+class AgeBadgeTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.home = Path(self.directory.name)
+        sessions = self.home / '.config/terminal-delight/sessions'
+        sessions.mkdir(parents=True)
+        (sessions / '1.toml').write_text(LAYOUT)
+
+    def test_the_pane_names_its_project(self):
+        found = brief.td_project({'TD_SESSION': '1', 'TD_PANE_ID': '397'}, self.home)
+        self.assertEqual(found, {'name': 'HALO', 'symbol': 'Ha'})
+
+    def test_brief_project_overrides_the_layout(self):
+        found = brief.td_project({'BRIEF_PROJECT': 'terminal delight', 'TD_SESSION': '1', 'TD_PANE_ID': '397'}, self.home)
+        self.assertEqual(found, {'name': 'terminal delight', 'symbol': 'Td'})
+
+    def test_symbols_read_like_elements(self):
+        for name, symbol in (('HALO', 'Ha'), ('HCVIDEO', 'Hc'), ('HCVIDEO-MARKET', 'Hm'), ('terminal delight', 'Td'),
+                             ('MISSED HARM', 'Mh'), ('Little Lampada Faith', 'Ll'), ('X', 'X'), ('--', None)):
+            self.assertEqual(brief.project_symbol(name), symbol, name)
+
+    def test_unknown_is_none_never_a_guess(self):
+        for environ in ({}, {'TD_SESSION': '1'}, {'TD_SESSION': '1', 'TD_PANE_ID': '999'},
+                        {'TD_SESSION': '2', 'TD_PANE_ID': '397'}, {'TD_SESSION': '../1', 'TD_PANE_ID': '397'},
+                        {'TD_SESSION': '1', 'TD_PANE_ID': 'x'}, {'BRIEF_PROJECT': ' -- '}):
+            self.assertIsNone(brief.td_project(environ, self.home), environ)
+
+    def test_build_carries_the_badge_and_the_project(self):
+        src, out = self.home / 'source.html', self.home / 'brief.html'
+        src.write_text(SOURCE)
+        with patch.object(brief.subprocess, 'run') as process, \
+                patch.dict(os.environ, {'BRIEF_PROJECT': 'HALO'}, clear=False):
+            process.return_value.stdout = WALL
+            brief.build(src, out, 'example-html', 'engineering')
+        page = brief.read(out)
+        self.assertIn('data-brief-age', page)
+        meta = json.loads(re.search(r'id="brief-meta">(.*?)</script>', page, re.S).group(1))
+        self.assertEqual(meta['project'], {'name': 'HALO', 'symbol': 'Ha'})
+        self.assertRegex(meta['built_at'], r'^\d{4}-\d\d-\d\dT\d\d:\d\dZ$')
+
+    def test_build_without_a_project_leaves_it_absent(self):
+        src, out = self.home / 'source.html', self.home / 'brief.html'
+        src.write_text(SOURCE)
+        clean = {k: v for k, v in os.environ.items() if not k.startswith('TD_') and k != 'BRIEF_PROJECT'}
+        with patch.object(brief.subprocess, 'run') as process, patch.dict(os.environ, clean, clear=True):
+            process.return_value.stdout = WALL
+            brief.build(src, out, 'example-html', 'engineering')
+        meta = json.loads(re.search(r'id="brief-meta">(.*?)</script>', brief.read(out), re.S).group(1))
+        self.assertNotIn('project', meta)
+
+
 if __name__ == '__main__':
     unittest.main()
 
