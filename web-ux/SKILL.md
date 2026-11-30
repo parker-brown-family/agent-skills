@@ -310,6 +310,17 @@ done: *"really the progress bar is a binary of did we send it or not."*
 each plays, goes out, keeps, marks done and marks no (K8). A key that records something says what it did and undoes
 with the same key, because a stray press on "done" is a false record.
 
+**T12. Three kinds of surface, and a theme that can show them.** Built as four glass boxes of one treatment, the first
+version read as *"very monochrome"*: *"the triage belt is not distinct"*, the open item *"too samey with the rest of the
+page"*, and the header *"the same exact duplicated format as the other elements"*. The cure was structure before
+colour. The top is one **band** across the window, edge to edge, with the bar as its first row and the belt as its
+second: *"more like the header menu belt... more structural"*. The open item is one raised **pane** hanging under the
+band. The open card is a folio tab: it takes the pane's fill and a top edge in the mark colour, and the pane wears the
+same mark down its side, so the eye joins them without a line. The cards that are not open sit darker, in the band.
+Then give colour four jobs and no more: a ground with a hue of its own, panes in a lighter tint of that ground, one
+warm colour that only ever means "you are here", and one that fills the thing to do. Choose the theme for it; a
+theme whose accents are all one family cannot show any of this (T6).
+
 **T11. Check it by working it, headless** (`scripts/triage-screen.mjs`): at each window size the page cannot scroll,
 even when asked to, and the way out is on screen; the wheel moves the belt and not the page; a press on a card's own
 button leaves the open item alone; a press on the card opens it.
