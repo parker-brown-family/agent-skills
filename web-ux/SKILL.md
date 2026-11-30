@@ -321,6 +321,18 @@ Then give colour four jobs and no more: a ground with a hue of its own, panes in
 warm colour that only ever means "you are here", and one that fills the thing to do. Choose the theme for it; a
 theme whose accents are all one family cannot show any of this (T6).
 
+**T13. The open item says why it matters, in the reader's words, and says nothing twice.** The first open item
+showed the notes its builders had kept: a command to run, a file name, a record id. The reader's verdict: *"business
+nonsense slop with file names"*, and what it should be: *"basically the match rationale in plain language"*. Rewritten
+as four short fields (what it is, why it fits, the gap, what to do before acting), it was *"100x better"*. So: write
+the open item's summary for the person, addressed as "you", and keep the builder's notes somewhere the page does not
+show. Give it a check that fails on a file name, a command or an id in that text, because the notes creep back. The
+card already names the item, so the pane does not: *"repeat info is bad bad bad ... white space is desirable"*. Let the
+pane's label name it only while its card is scrolled out of sight, so a mark never lands on something with no name on
+screen. A sentence that explains a control becomes two or three words beside it, with the reasoning on hover: *"too
+many words"*. Material for a later step (preparing for the reply, say) is a view of its own beside the overview, never
+a fold at the bottom of the first.
+
 **T11. Check it by working it, headless** (`scripts/triage-screen.mjs`): at each window size the page cannot scroll,
 even when asked to, and the way out is on screen; the wheel moves the belt and not the page; a press on a card's own
 button leaves the open item alone; a press on the card opens it.
