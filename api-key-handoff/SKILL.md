@@ -50,16 +50,33 @@ person, not a default. Record the sign-off where the project keeps its decisions
 The receiver takes the next key-shaped thing copied to the clipboard, writes it into the file, and clears the
 clipboard. Start it first, in the background, so it is already listening when the Copy button is pressed.
 
-On Omarchy, use `secret-take` from [omarchy-secrets-plugin](https://github.com/parker-brown-family/omarchy-secrets-plugin):
+**Find out which receiver this machine has before anything else.** An agent is not told about the Secrets plugin
+by Omarchy itself; it has to look. Run this once, read-only:
+
+```bash
+command -v secret-take \
+  || ls ~/.config/omarchy/plugins/brownfamilysports.secrets/bin/secret-take 2>/dev/null \
+  || { command -v omarchy-version >/dev/null && echo "omarchy $(omarchy-version), no Secrets plugin"; } \
+  || echo "not omarchy"
+```
+
+| What it prints | Receiver |
+|---|---|
+| a path ending `secret-take` | Use it, as below. The plugin's README suggests linking it into `~/.local/bin`; the second line finds it where the plugin installs it when nobody did |
+| `omarchy …, no Secrets plugin` | Omarchy without the plugin. Installing it is a change to the person's desktop, so it goes in the sign-off: `omarchy plugin add https://github.com/parker-brown-family/omarchy-secrets-plugin.git --enable` (it needs `jq`, `git` and a `wl-copy` that knows `--sensitive`). If they say no, use a receiver of your own, below |
+| `not omarchy` | A receiver of your own, below |
+
+With the plugin, `secret-take` from [omarchy-secrets-plugin](https://github.com/parker-brown-family/omarchy-secrets-plugin):
 
 ```bash
 cd <project> && secret-take HF_TOKEN --wait 300 --ignore --json
 ```
 
 It refuses a file git does not ignore (`--ignore` adds it to `.gitignore` first), never prints the value, and
-removes the copy from clipboard history. Exit 0 is saved, 4 is nothing usable copied in time.
+removes the copy from clipboard history. Exit 0 is saved, 4 is nothing usable copied in time. `secret-keys has
+HF_TOKEN` answers whether the file has a value for that name, without printing it.
 
-Without it, the receiver must do the same four things: wait for the clipboard to change, write the value straight
+A receiver of your own must do the same four things: wait for the clipboard to change, write the value straight
 to the file with no echo, refuse a file git would commit, and clear the clipboard. Never `wl-paste`, `xclip -o`
 or `pbpaste` to a terminal, and never `cat` the `.env`.
 
