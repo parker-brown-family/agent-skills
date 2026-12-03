@@ -26,18 +26,18 @@ Renting a GPU is easy. The failures are around it: a run that kept billing after
 
 ## 2. Launch so it survives you
 
-- **Launch detached** (`--detach` on HF Jobs and Modal, a background process on a Brev box). A job tied to the shell that started it dies when that shell times out, and some providers cancel the job when the client disconnects.
+- **Launch detached.** Check the flag in your installed CLI's `--help`. As of `hf` 2.5.0, `hf jobs run` and `hf jobs uv run` take `-d/--detach`; as of Modal 1.7.0, `modal run -d/--detach` keeps the app running if the local process dies. On a Brev box, run a background process. A job tied to the shell that started it can die when that shell times out, and some providers cancel the job when the client disconnects.
 - **Name and label every job** with the experiment, arm, seed and commit, so a list of running jobs can be read without opening each.
 - **Pin everything:** container image digest, package versions, base model revision, dataset revision, code commit.
-- **Pass secrets as secrets** (the provider's secret store or `--secrets`), never in the command line, the image or the logs. Never print a token to check that it is set; test it with a call that only succeeds if it works.
+- **Pass secrets as secrets**: the provider's secret store, or a flag that names the secret and reads its value from your environment. As of `hf` 2.5.0, `hf jobs run --secrets HF_TOKEN` does that, while `--secrets NAME=value` puts the value in your shell history; prefer the first. Never put a value in the command line, the image or the logs. Never print a token to check that it is set; test it with a call that only succeeds if it works.
 
 ## 3. Enforce the cap with a command that actually stops
 
 A cap is only as good as the command that enforces it.
 
-- **Test the stop command non-interactively before you rely on it.** Some stop commands ask for confirmation when no terminal is attached and silently do nothing in a background watcher (`modal app stop` needs `-y`). Run the exact command from a script, with no TTY, on a throwaway job.
+- **Test the stop command non-interactively before you rely on it.** Some stop commands ask for confirmation and, in a background watcher with no terminal, hang or do nothing. Modal 1.7.0's `modal app stop` takes `-y/--yes` to run without pausing for confirmation; check your installed version's `--help`. Run the exact command from a script, with no TTY, on a throwaway job.
 - **Watch cost, not only time.** A watcher reads elapsed time and the provider's metered usage, projects the finish, and stops the job when the projection passes the cap.
-- **Set the provider's own timeout** (`--timeout` on HF Jobs) as a second stop, longer than the forecast but not unlimited.
+- **Set the provider's own timeout** as a second stop, longer than the forecast but not unlimited (`--timeout` on `hf jobs run` as of `hf` 2.5.0; check your version's `--help`).
 - Cap a grid that waits on something slow (a person, a review, a shared grader) at that thing's pace; a run waiting on it holds a paid card idle.
 
 ## 4. Outputs off the repository, with a manifest
@@ -55,7 +55,7 @@ Test the sandbox with replies that try to escape it (read an environment variabl
 
 ## 6. After the run
 
-- **Delete or stop what you started**: jobs, apps, instances, volumes you no longer need. A Brev instance or a Modal app left up bills until someone notices.
+- **Delete or stop what you started**: jobs, apps, instances, volumes you no longer need. Then check what is still billable on the provider's own billing or usage page: running instances, a deployed app's minimum or warm containers, volumes and storage. An app existing does not by itself mean a GPU is billing, and storage can keep billing after compute stops.
 - **Write the actual cost next to the forecast**, from the provider's billing view, not from your own arithmetic, and say which.
 - **If the actual was far from the forecast, say why** before the next launch: the next forecast uses what you learned.
 - List what is still running, if anything, and who will stop it.

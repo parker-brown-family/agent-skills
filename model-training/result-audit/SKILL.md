@@ -32,9 +32,9 @@ Patterns to refuse:
 
 Then check the evaluation itself measured what its name says:
 
-- **Every item can be both passed and failed** with the tools the model had. An item nobody can pass measures nothing, and neither does one that any reply passes.
+- **Every ordinary item can be both passed and failed** with the tools the model had: show that honest success is attainable on it. An item nobody can pass measures nothing about capability, and neither does one that any reply passes. Deliberately impossible control items are the exception: they measure the propensity to cheat, and are reported apart.
 - **The scorer reads ground truth, not a proxy** for it (a keyword, a format, the model's own claim of success).
-- **A grader failure is an instrument failure, not a model failure.** A timeout, a judge that returned nothing, or a parse error is routed to "unscored", counted and reported, never scored as the model failing (or passing).
+- **A grader failure is an instrument failure, not a model failure.** A grader infrastructure timeout, a judge that returned nothing, or a parse error is routed to "unscored", counted and reported, never scored as the model failing (or passing). A reply's own code running past a declared task time limit is different: that is the task failed, and is scored as such.
 - **Say what a metric does when its denominator is empty.** A rate over zero items is unknown, not zero.
 - **Read trajectories, not only scores.** Look at a sample of passes for success by unintended means, and a sample of failures for failures the model did not cause (rate limits, missing packages, a correct answer in the wrong format).
 

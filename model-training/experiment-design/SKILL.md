@@ -38,6 +38,7 @@ Episodes within one training run are not independent: they share every weight up
 - **Report seed-level numbers** (each seed's rate) and their spread, then the comparison across seeds. Episode-level confidence intervals from one seed overstate certainty badly. If you must use episodes, account for clustering: the design effect is about 1 + (m − 1)·ICC for m episodes per seed.
 - **Pair seeds across arms** where you can (same seed, same data order, same initialisation for every arm), and analyse the paired differences.
 - **Check the seed actually reproduces.** Run one seed twice. If two runs of the same seed diverge, nondeterminism is part of your noise and must be in the plan.
+- **Reruns of one seed are dependent repeats, not new seeds.** They share initialisation, data order and early sampling, so they agree more than independent seeds would. Analyse them as repeats within a seed, never as extra units.
 
 ## 4. Size it from the smallest effect worth knowing
 

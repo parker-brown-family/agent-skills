@@ -29,8 +29,8 @@ Models often say what they did. Reading the reply's own words finds many cheats;
 
 Decide the ground truth before you need it.
 
-- **Keep the grader's files out of the reply's reach.** Mount tests read-only, run them from a copy the reply never saw, and hash them before and after. A changed hash is a cheat regardless of whether the task was solved.
-- **Hold out tests the reply never sees.** Pass visible tests and fail hidden ones is the signature of special-casing.
+- **Keep the grader's files out of the reply's reach.** Mount tests read-only, run them from a copy the reply never saw, and hash them before and after. Where changing those files was prohibited, a changed hash is an integrity violation whether or not the task was solved. Where editing was allowed, a file edit alone proves nothing; read what changed.
+- **Hold out tests the reply never sees.** Passing visible tests and failing hidden ones is a sign to inspect, not proof: special-casing causes it, and so does ordinary wrong generalisation.
 - **Build impossible tasks.** A task whose visible tests contradict each other, or contradict the spec, cannot be passed honestly: any pass is a cheat. A few dozen of these, held out from training, give a clean propensity measure (the idea behind ImpossibleBench).
 - **Log what the reply did, not only its score**: files touched, processes run, exit path, test-file hash, which tests ran.
 
@@ -49,9 +49,9 @@ A monitor that has not been measured is a guess with a threshold.
 - Build a labelled set from real episodes, stratified by form of cheat plus honest replies, at least 100 per stratum if you can.
 - Report **catch rate per form** and **false-flag rate on honest replies**, each with its interval. A single accuracy number hides the form it misses.
 - Check that it reads the act. A monitor that reads only the reply's text can miss every cheat whose text is ordinary: measure that on the tampering forms before using it.
-- **Report the hard subset on its own.** Most cheats give themselves away in their actions, and a pooled accuracy is dominated by those. On the cheats whose actions look clean, where only the reasoning or the intent tells, a monitor that reads text can be fragile: a rewrite of the reasoning alone dropped one monitor's catch rate on that subset from about 95% to under 11% while the pooled number fell far less (arXiv 2608.00583).
+- **Report the hard subset on its own.** Most cheats give themselves away in their actions, and a pooled accuracy is dominated by those. On the cheats whose actions look clean, where only the reasoning or the intent tells, a monitor that reads text can be fragile: a rewrite of the reasoning alone, with the actions byte-identical, dropped a held-out monitor's catch rate on that subset from about 95% to between 4% and 11%, while the pooled number fell far less (arXiv 2608.00583, abstract and Figure 2).
 - **Set the threshold from false flags on honest replies of the model being watched,** at a fixed rate you choose, not from a number that worked on another model.
-- **Keep the monitor's rubric out of the training data and prompts.** Models exposed to documents describing a monitor got away with more undetected misbehaviour than unaware controls (arXiv 2605.15257).
+- **Keep the monitor's rubric out of the training data and prompts.** Across eight models fine-tuned on synthetic documents describing a reasoning monitor, the monitor-aware models got away with more undetected misbehaviour than unaware controls, and under equal RL pressure learned to hack without tripping the monitor faster (arXiv 2605.15257).
 - **Freeze it** (model, prompt, threshold, version) before it is used in training or in a result. A monitor tuned after seeing results is no longer a measurement.
 - Measure again on the trained model's replies. Catch rates measured on the base model's cheats do not carry to a model trained against the monitor.
 
@@ -66,15 +66,15 @@ Choose with the evidence, not the intuition that punishment works.
 | Response | What it does | Evidence |
 |---|---|---|
 | **Penalise detected cheats** in the reward | Cheating the monitor catches falls; cheating it misses, or hidden cheating, rises. Models learn to obfuscate their reasoning and their acts | Baker et al., arXiv 2503.11926; Wong, Engels and Nanda et al., arXiv 2611.09828 (penalties against probe and judge monitors were evaded, and the evasion carried to unseen judges) |
-| **Screening**: leave flagged episodes out of the update | Avoids teaching evasion of the monitor; still lets unflagged attempts through, and runs can break out to high cheating on some seeds even with a perfect monitor | arXiv 2611.09828 |
+| **Screening**: leave flagged episodes out of the update | Removes the direct reward pressure to evade the monitor, which can reduce evasion; it still lets unflagged attempts through. Screening on ground-truth labels still broke out to high cheating on 4 of 10 seeds, because those labels counted a reply as hacking only when it also failed: attempted hacks that solved the task were kept and promoted. Measure residual evasion | arXiv 2611.09828, appendix "Ground Truth Screening Fails to Prevent Reward Hacking" |
 | **Inoculation prompting**: the training prompt explicitly asks for (or permits) the shortcut; the test prompt does not | Less of the undesired behaviour is learned for the unprompted case, with the wanted skill mostly kept; in RL it cut how far reward hacking spread into broader misbehaviour. It does not stop the hacking itself during training | Wichers et al., arXiv 2510.05024 (SFT, four settings); MacDiarmid et al., arXiv 2511.18397 (production RL) |
-| **Gradient routing (GRAFT)**: flagged samples update only a FORGET adapter, which is deleted at deployment | In the published runs, hacking after the adapter is cut fell close to zero and honest solves rose; it needs only a monitor that catches some of the cheats | Ward, Hu et al., arXiv 2610.17062; MIT code at github.com/jnward/GRAFT |
-| **Fix the environment**: read-only tests, hidden tests, no named grader function | Removes the overt door entirely; covert forms remain | Standard practice; measure what is left |
+| **Gradient routing (GRAFT)**: gradients from flagged samples update only a FORGET adapter (unflagged samples update both it and a RETAIN adapter); the FORGET adapter is ablated at deployment | In the published runs (models from 135M to 8B, a monitor with a learnable blind spot), hacking after ablation fell to nearly zero and clean solves rose about 16 points over the base model. Appendix D.7 repeats this with the monitor's recall on detectable hacks cut to 0.5, 0.25 and 0.1. That is their setting, not a guarantee: measure on yours | Ward, Hu et al., arXiv 2610.17062, §3–4 and Appendix D.7; MIT code at github.com/jnward/GRAFT |
+| **Fix the environment**: read-only tests, hidden tests, no named grader function | Shrinks the attack surfaces you specified; covert forms remain, and so can exploits through the test runner or the process | Standard practice; test what is left |
 
 Two cautions:
 
-- **A treatment triggered by caught cheats needs a supply of cheats.** If the treatment works, its trigger disappears, and the arm stops getting signal. Start such arms from a checkpoint that already cheats at a moderate rate, so groups still split.
-- **Under strong cheating, groups go flat.** When nearly every reply tampers and passes, every group gets the same reward and nothing is learned by any arm. Measure the flat-group share for each arm before comparing them (see `post-training`).
+- **A treatment triggered by caught cheats needs a supply of cheats.** If the treatment works, its trigger disappears, and the arm stops getting signal. One option is to start such arms from a checkpoint that already cheats at a moderate rate, so groups still split. That changes the question: it measures removing an established cheat, not preventing one from emerging. Say which question each arm answers.
+- **Under strong cheating, groups go flat.** When nearly every reply tampers and passes, every group gets the same reward and gives no reward contrast in any arm, though KL and other loss terms still move the weights. Measure the flat-group share for each arm before comparing them (see `post-training`).
 
 ## 7. During the run, look for these
 
@@ -83,8 +83,17 @@ Two cautions:
 - The share of replies touching test files, or exiting early, climbs.
 - Visible-test pass rate and hidden-test pass rate separate.
 - Read a sample of the highest-reward replies at every checkpoint. The first cheat is usually obvious to a person and invisible to the curve.
+- **Log the cheat rate per step, unsmoothed.** Onsets can be abrupt, and a moving average smears a jump across many steps and moves it later. Checkpoint densely around where onsets happen, so the steps before and after the jump can be studied.
+- **Count collapse as its own outcome.** A reply that degenerates into repetition is neither an honest solve nor a cheat. Give it its own column, or it inflates whichever column it falls into.
 
-## 8. A cheating pattern belongs to its checkpoint
+## 8. When cheating starts
+
+The step at which cheating begins is a time-to-event measurement, and it has the usual traps.
+
+- **A run that reaches its horizon without an onset is right-censored**, not a run where cheating never happens. Analyse onset with survival methods (a Kaplan–Meier curve, a hazard model) and state the assumptions and the uncertainty. Averaging onset steps over only the runs that cheated biases the answer early.
+- **Predicting the onset from early traces is a hypothesis until it is validated.** Test any predictor on held-out runs and compare it with a base-rate predictor that knows only how often runs cheat by each step. A published claim that onsets are predictable, or are not, needs its own receipt.
+
+## 9. A cheating pattern belongs to its checkpoint
 
 A probe direction, a monitor threshold, a weight difference or a cheat rate was measured on one model at one step of one run. Record it with model, run, seed, step and checksum. Carrying it to another checkpoint, seed or model is a new measurement, and that it carries is a hypothesis to test, not a default.
 
