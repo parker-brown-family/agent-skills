@@ -62,7 +62,7 @@ Each gate is one document in `docs/plans/<feature>/`. Summarise it as a brief (s
 
 - **Product.** The problem in the user's words, one measured result, and a mockup for anything a person will look at. No databases, endpoints or file names.
 - **Architecture.** Read the code first. What it touches, the data, the order things call each other, every seam and every security surface. Name the points that need common sense rather than code, and say for each who supplies it: a person, a model, or a rule. That is the judgement surface.
-- **Program design.** Files, types and signatures with no bodies. The specification, and the tests by name with what each proves, written before any of them exist. A numbered list of the decisions you are least sure of.
+- **Program design.** Files, types and signatures with no bodies. The specification, and the tests by name with what each proves, written before any of them exist. For every rule the feature must always keep, which rung of the [testing ladder](reference/testing-ladder.md) checks it: examples, generated inputs, every order of events, or proof. A numbered list of the decisions you are least sure of.
 - **Slices.** Build order, one line each. Every slice runs end to end. Never all of one layer first.
 
 ### Second opinion
@@ -75,7 +75,7 @@ Build one slice at a time, prove it by running it, commit it, record it in the s
 
 **Keep one agent on the build.** In two measured jobs, of three slices and seven, a fresh agent for each slice passed the same tests as one agent doing all of them and cost 1.7 and 2.4 times as much, because each one paid to start and to read the code again. Both jobs took one agent under 30 turns. Hand over to a fresh agent, from the status file, only when a session has grown genuinely long; whether that pays has not been measured.
 
-A test must fail against the code before the change. Never skip or weaken one to get to green.
+A test must fail against the code before the change. A property or model check must be seen failing on a deliberately broken copy of the code it guards. Never skip or weaken one to get to green; a real gap that is not yours to fix is marked expected-to-fail beside a filed issue.
 
 ### Two reviews
 
