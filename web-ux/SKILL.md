@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -417,6 +417,37 @@ compared content width with window width (T1, T2).
 even when asked to, and the way out is on screen; the wheel moves the belt and not the page; a press on a card's own
 button leaves the open item alone; a press on the card opens it.
 
+## 12. A glossary is a web, not a list
+
+A private project site had a Terms of art page of twelve cards, each a definition and a source, none touching another.
+Parker, 2026-12-03, reading the GRPO card: say what competes with it and *"what part of the process does this slot
+into"*, *"link on the page internally to each of the other relevant terms"*, *"we should also have entry for each of the
+relevant terms"*, *"a little bit Wikipedia style"*, and *"a little bit creative with what relevant or related terms
+are"*. The rebuilt page, 36 terms each with its rivals, its parts and its place, came back *"exactly right - love it"*.
+
+**G1. Every term says where it sits.** Draw the stages of the whole process as a strip on each card, with the term's
+own stages lit. When a stage has steps inside it (a training loop, a checkout, a build pipeline), a second strip lights
+the step. A term nobody has placed draws no strip, never an empty one: unplaced is not nowhere.
+
+**G2. Every term names what could take its place.** First *Alternatives*, each with one line on how it differs, then
+what it *Builds on*, then *See also*. Cast alternatives a little wide: something from the neighbouring stage that does the
+same job counts (supervised fine-tuning beside a reinforcement-learning method), because that is the comparison the
+reader is actually making.
+
+**G3. Every related term has an entry of its own, on the same page.** A related name that links nowhere, or off-site, is
+a dead end. Fail the build on it, and give every card at least one relation.
+
+**G4. Write a relation once, draw it both ways.** Alternatives and see-also are mutual, and *builds on* draws *Used by*
+on the other card. Keep the relations in the data and let the page fill in the reverse links. Reverse links written by
+hand drift out of step as soon as someone adds a term.
+
+**G5. Link the prose too, first mention only, never to itself.** Match a term's name and its acronyms and multi-word
+aliases. Match a single common word only when the term opts in, or every *seed* and *policy* on the page becomes a link.
+Link the definition before the commentary, so the first mention a reader meets is the linked one.
+
+**G6. Open with a map.** One navbox at the top: a row per stage, its terms as links, and any stage with steps opened
+into them. A row with no terms says *No term yet* rather than vanishing. That row is the next thing to write.
+
 ## Check before handing over
 
 Run checks headless (Playwright against a local preview), never on someone's live desktop: focus changes and key
@@ -469,6 +500,15 @@ with the way out on screen, that the wheel over the belt moves only the belt, th
 the open item alone, and that a press on the card opens it. No link is followed. It exits 1 on any failure. Checked
 against a page built this way (exit 0) and two broken copies of it: one whose card buttons also opened the card
 (exit 1, three failures) and one that let the page scroll (exit 1, five).
+
+```bash
+node scripts/glossary-web.mjs http://localhost:8799/terms/ --card '.card[id^="t-"]' --mutual 'ul[data-rel=rivals]' --mutual 'ul[data-rel=see]'
+```
+
+It opens a terms page (section 12) and checks that every in-page link inside a card lands on something on the page, that
+every card links to at least one other card, and that every mutual relation is drawn on both cards. It exits 1 on any
+failure, naming the card. Checked against the page built this way (exit 0) and a copy broken three ways: a rival with no
+entry, a card stripped of its links, and a rival not returned (exit 1, all three named).
 
 For a picture-of-the-page effect (section 7), **measure under real browser zoom, or you have measured nothing.**
 Headless Chromium shows neither the zoom drift nor the early line break, and `deviceScaleFactor` emulation and CSS `zoom`
