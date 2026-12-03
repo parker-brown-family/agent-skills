@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -457,6 +457,34 @@ Link the definition before the commentary, so the first mention a reader meets i
 **G6. Open with a map.** One navbox at the top: a row per stage, its terms as links, and any stage with steps opened
 into them. A row with no terms says *No term yet* rather than vanishing. That row is the next thing to write.
 
+## 13. A tooltip is a small card, not the browser's grey line
+
+A burn bar's `title` held every fact about a partner's credit as one run-on sentence: *"spent $21.72, read by hand, 2 Dec
+16:46, modal billing summary: $21.72 metered this month (amp-1, steering-ab, run1-c0), all paid by credits, against the
+$30 Starter month; the $200 claim still not applied; in hand as of 1 Dec 14:06…"*, drawn by the browser in a grey box.
+Parker, 2026-12-03: *"These very machine-like tooltips, I think, are not good web design in the current AI day and age
+… the information density is there. It's a matter of informationally, hierarchically organized."*
+
+**T1. One tooltip for the whole site, in the site's own look.** A small glass card in the theme's colours, with a
+pointer to what it describes, drawn by the page and never by the browser. Take every `title` over once at load: move it
+to `data-tip`, keep it for screen readers as `aria-description` where there is no other name, and remove the attribute so
+the browser's line never appears beside yours. A `title` added later is taken over on the first hover.
+
+**T2. Organise it, top down.** A tooltip with more than one fact reads: who or what it is, with its verdict as a pill;
+then the two or three numbers that matter as figures; then labelled rows for where each came from. A key hint is a key
+cap (`Keys ?`), never "(?)" in the text. An unknown figure says so (*unread*), never a zero. If it does not fit in about
+400 px wide, it is not a tooltip: it is a dialog or a card.
+
+**T3. It behaves like a tooltip.** It opens after a short rest (about 300 ms), and straight away while moving from one
+tooltip to the next. It opens on keyboard focus at once. It closes when the pointer leaves, on blur, on scroll and on Esc,
+and it vanishes at once rather than fading out. It never takes the pointer, never covers what it describes, flips below
+when there is no room above, stays inside the window, and lives inside an open dialog when its target does, or the
+dialog's top layer hides it.
+
+**T4. Mind the effects that watch the page.** An effect that re-photographs the page on every attribute change (section
+7) must not be fed one per hover: take the titles over before it starts watching, and put the tooltip outside what it
+photographs.
+
 ## Check before handing over
 
 Run checks headless (Playwright against a local preview), never on someone's live desktop: focus changes and key
@@ -518,6 +546,16 @@ It opens a terms page (section 12) and checks that every in-page link inside a c
 every card links to at least one other card, and that every mutual relation is drawn on both cards. It exits 1 on any
 failure, naming the card. Checked against the page built this way (exit 0) and a copy broken three ways: a rival with no
 entry, a card stripped of its links, and a rival not returned (exit 1, all three named).
+
+```bash
+node scripts/tooltips.mjs http://localhost:8799/status/ http://localhost:8799/terms/ --hover '#st-burn a.bb-row' --hover '#keysb' --wait 700
+```
+
+It checks each page for elements still carrying a native `title` (section 13), then hovers each target and checks that one
+tooltip opens, sits inside the window, does not cover its target, and closes on Esc and when the pointer leaves. It exits
+1 on any failure. Checked against a site built this way (45 checks over five pages, exit 0) and a page with native titles
+(exit 1, both named). On a page that animates heavily in headless software rendering, raise `--wait`: there the fade-in
+took 1.5 s to finish.
 
 For a picture-of-the-page effect (section 7), **measure under real browser zoom, or you have measured nothing.**
 Headless Chromium shows neither the zoom drift nor the early line break, and `deviceScaleFactor` emulation and CSS `zoom`
