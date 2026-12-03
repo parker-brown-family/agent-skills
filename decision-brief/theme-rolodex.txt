@@ -113,7 +113,7 @@ flower-fruit-mountain       monkeyking-hq/omarchy-flower-fruit-mountain-theme   
 zhufeng-night               rwanglq-ctrl/omarchy-zhufeng-night-theme            #   6★  5 · 珠峰·夜 Zhufeng Night — Omarchy 深色主题：高原星空为底、雪白为字、冰川蓝为印
 bloom-protocol              OldJobobo/omarchy-bloom-protocol-theme              #   5★  9 · Bloom Protocol: a near-black Omarchy theme with cobalt focus, neon-pink signal, and nine o
 vikings                     csfh/omarchy-vikings-theme                          #   5★  5 · Vikings, a dark Omarchy theme of cold sea light, steel blue, amber, and rose on near-black
-ethiopia                    Eyasuk/omarchy-ethiopia-theme                       #   5★  6 · Ethiopia — an Omarchy theme built from Ethiopian Orthodox church painting: Gondar cherub c
+# ethiopia                  Eyasuk/omarchy-ethiopia-theme                       #   5★  6 · Ethiopia — an Omarchy theme built from Ethiopian Orthodox church painting: Gondar cherub c
 turbo-pascal                keylimesoda/omarchy-turbo-pascal-theme              #   5★ 17 · Turbo Pascal Theme for Omarchy with DOS-blue workspaces, 17 wallpapers, double-white borde
 piedmont-gold               wesleygrimes/omarchy-piedmont-gold-theme            #   5★  1 · Piedmont Gold: a warm dark Omarchy theme from a pixel-art autumn lake
 stills-in-motion            mattbbia/stills-in-motion                           #   4★  7 · A Eadweard Muybridge inspired theme for Omarchy
