@@ -17,6 +17,7 @@ Check what a reader will rely on. A large passing count is not evidence that eve
 | Decisions | Every `.ask`, `.grill-q` and `.q` in a grill carries an anchor, so each takes a note and a CONCUR; `check` refuses one that does not. |
 | Calls | Every open or asked call in the named ledger appears as a row; each row's evidence is the bytes the call recorded; `calls` exits 0 only when every call is answered and its evidence unchanged. |
 | Orient | Approved, unstamped and overturned decisions match the stamps and the ledger; a missing parent prints as unavailable; a looping derivation is read once. |
+| Names | Every label in the prose (*seed 12*, *block K*, *C12*) has a `brief-names` entry saying what it is, so its mentions open a hover card; `check` prints `names_undefined` empty and `names_unused` empty, and refuses an entry with no `is` or a spelling shared by two entries. [Names](names.md) |
 | MP4 | Visible future earmark; no implemented annotation or playback claim. |
 
 Run both suites from the skill directory. They work in temporary directories and change nothing in the skill. Add a path to put your own HTML brief through the browser checks too:
