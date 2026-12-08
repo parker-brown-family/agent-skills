@@ -10,7 +10,7 @@ And what to do about it:
 
 So every label a brief uses is declared once, with what it points to, and every mention of it on the page is drawn with a dotted underline in the theme's accent. Hovering or focusing the mention opens the house hover card (data-figures' glass `.tip`) with the name, its kind, and one or two sentences saying what it is. The card does not link onward: one level deep, no web to get lost in.
 
-The card is a reminder, not a licence. The prose still names a term's object in the sentence that uses it ("seed 7, the run whose score fell after the change"), and introduces each name in the clause that first uses it. The card is for the reader who meets *seed 7* again three sections later and has lost the thread.
+The card is a reminder, not a licence. An internal label is never a name for a person: the prose gives the reader a stand-in they can hold, with the label in parentheses after it, never instead ("the run whose score fell after the change (seed 7)"), and says what one unit means the first time it appears. The card is for the reader who meets *seed 7* again three sections later and has lost the thread.
 
 ## Declare the names
 
