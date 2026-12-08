@@ -485,6 +485,11 @@ dialog's top layer hides it.
 7) must not be fed one per hover: take the titles over before it starts watching, and put the tooltip outside what it
 photographs.
 
+**T5. On a data figure, the card answers the question its mark raised.** A legend entry asks what the thing is, a
+line what happened to it, a bar what it is made of, a cell why it has that value, and empty space how the series compare
+there. Lead with that answer in words, then the figures. Count repeats rather than listing raw values. The
+[`data-figures`](../data-figures/SKILL.md) skill has the full rule, a card builder, and the engine fitted to SVG marks.
+
 ## Check before handing over
 
 Run checks headless (Playwright against a local preview), never on someone's live desktop: focus changes and key
