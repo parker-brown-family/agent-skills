@@ -113,3 +113,6 @@
 | `feedback needs document and comments` / `each comment needs a target and text` | The envelope is incomplete | Restore the missing fields from the reader's original |
 | `empty comment without an explicit stance` | An empty comment says nothing; it is not agreement | Remove it, or set `stance` to `agree` or `disagree` if the reader stated one |
 | `invalid stance; unknown is null` | `stance` must be `agree`, `disagree` or `null` | Use `null` when the reader stated none |
+| `brief-names: '…' does not say what it is` | A declared name has no `is` | Write one or two sentences saying what the name points to ([names](names.md)) |
+| `brief-names: '…' names two entries` | One spelling, in `name` or `also`, belongs to two entries | Keep each spelling on one entry; give each state of a thing its own name |
+| `brief-names is not valid JSON` / `more than one brief-names island` | The names island cannot be read | Fix the JSON; keep every name in one island |

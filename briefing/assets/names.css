@@ -1,0 +1,8 @@
+/* Names (briefing skill, reference/names.md): a label that has a card. A dotted underline in the theme's accent says
+   "hover me" without shouting; on hover or focus it lights. The card is data-figures' .tip, drawn rich. */
+.nm{text-decoration:underline dotted color-mix(in srgb, var(--acc) 62%, transparent);text-decoration-thickness:1.5px;text-underline-offset:.24em;text-decoration-skip-ink:none;cursor:help;border-radius:3px;outline:none;transition:background-color .12s ease-out}
+.nm:hover,.nm:focus-visible{text-decoration-color:var(--acc);text-decoration-style:solid;background:color-mix(in srgb, var(--acc) 13%, transparent)}
+.tip .nm-is{margin:.55em 0 0;font-size:13.5px;line-height:1.5;color:var(--fg)}
+.tip .nm-unk{color:var(--dim);font-style:italic}
+.tip .nm-also{margin:.5em 0 0;font:500 11px/1.4 var(--mono);color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.nm{transition:none}}

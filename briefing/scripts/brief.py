@@ -33,6 +33,7 @@ except ImportError:
 HERE = Path(__file__).resolve().parents[1]
 KIT = HERE.parent / 'decision-brief'
 LOOK = HERE.parent / 'fancy-pants-brief'
+FIGS = HERE.parent / 'data-figures'
 SAFE_ID = re.compile(r'^[a-z][a-z0-9-]*$')
 META = re.compile(r'<!-- briefing:\s*(\{.*?\})\s*-->', re.S)
 MIRROR = re.compile(r'<!--\nREADER NOTES —.*?-->', re.S)
@@ -46,6 +47,14 @@ UNWRITTEN = 'TODO(brief)'
 # A card holds the question and the recommendation; anything longer belongs in a section it links to.
 DECISION_WORDS = 80
 CALL_WORDS = {'title': 12, 'chose': 15, 'because': 25}
+# Names (reference/names.md): a brief lists the labels it uses, and every mention gets a hover card saying what it is.
+NAMES_ISLAND = re.compile(r'<script type="application/json" id="brief-names"[^>]*>(.*?)</script>', re.S | re.I)
+# Shapes a label takes in prose: a letter-and-number code (C12, S0, H4), a counted thing with a letter or number
+# (seed 7, arm K, block K), or a hyphenated code with a digit in it (W-wd-s12). Reported, never refused: a heuristic.
+LABELS = re.compile(r'(?<![\w-])(?:[A-Z]{1,2}\d{1,3}[a-z]?'
+                    r'|(?i:seed|arm|block|cohort|wave|lineage|variant|condition|group|track|lane|run|batch|slice|tier|bucket)'
+                    r'\s+(?:[A-Z]|\d{1,4})'
+                    r'|[A-Za-z]+(?:-[A-Za-z0-9]+)*-[A-Za-z]*\d[A-Za-z0-9]*)(?![\w-])')
 # What notes.js gives a CONCUR stamp: `.ask`, `.grill-q`, and `.q` inside a `.grill` but not inside an `.ask`.
 DECISION_CLASSES = {'ask', 'grill-q'}
 # Where the readings behind a judgement call come from. An agent fills it today; a System 1 model may later.
@@ -393,6 +402,110 @@ def local_target(path, link):
     return ((path.parent / unquote(parsed.path)).resolve() if parsed.path else path), parsed.fragment
 
 
+class Prose(HTMLParser):
+    """The words names.js marks: everything outside scripts, styles, drawings, code, links and controls."""
+    SKIP = {'script', 'style', 'svg', 'code', 'pre', 'kbd', 'samp', 'a', 'button', 'textarea', 'select', 'dialog'}
+
+    def __init__(self, text):
+        super().__init__(convert_charrefs=True)
+        self.depth, self.parts = 0, []
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP or (self.depth and tag not in VOID_TAGS):
+            self.depth += tag not in VOID_TAGS
+        elif any(k == 'data-no-names' for k, _ in attrs):
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        if self.depth:
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if not self.depth:
+            self.parts.append(data)
+
+    def text(self):
+        return re.sub(r'\s+', ' ', ' '.join(self.parts))
+
+
+def name_entries(text):
+    """The names a brief declares, validated; [] when it declares none."""
+    found = NAMES_ISLAND.findall(text)
+    if not found:
+        return []
+    if len(found) > 1:
+        raise Refusal('more than one brief-names island; keep every name in one list')
+    try:
+        data = json.loads(found[0])
+    except ValueError as exc:
+        raise Refusal(f'brief-names is not valid JSON ({exc})') from exc
+    if isinstance(data, dict):
+        data = data.get('names')
+    if not isinstance(data, list):
+        raise Refusal('brief-names must be a list of {"name", "is"} entries')
+    problems, seen = [], {}
+    for i, entry in enumerate(data):
+        name = entry.get('name') if isinstance(entry, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            problems.append(f'entry {i + 1} has no name')
+            continue
+        if not isinstance(entry.get('is'), str) or not entry['is'].strip():
+            problems.append(f'{name!r} does not say what it is')
+        for form in [name] + list(entry.get('also') or []):
+            key = re.sub(r'\s+', ' ', str(form).strip()).lower()
+            if key in seen and seen[key] != i:
+                problems.append(f'{form!r} names two entries')
+            seen[key] = i
+    if problems:
+        raise Refusal('brief-names: ' + '; '.join(problems) + '. Each name says what it points to in one or two sentences')
+    return data
+
+
+def names_report(text, region):
+    """How the brief's labels are covered: how many names it declares, which go unused, and which label-shaped
+    words in its prose have no card. The last is a heuristic, so it is reported and left to the writer."""
+    entries = name_entries(text)
+    prose = Prose(region).text()
+    forms = sorted({re.sub(r'\s+', ' ', str(f).strip()): e['name'] for e in entries for f in [e['name']] + list(e.get('also') or [])}.items(),
+                   key=lambda kv: -len(kv[0]))
+    used = set()
+    if forms:
+        # as names.js does: a name ending in a letter also matches its plural
+        rx = re.compile(r'(?<![\w-])(?:' + '|'.join(re.escape(f).replace(r'\ ', r'\s+') + ('(?:e?s)?' if f[-1:].isalpha() else '')
+                                                   for f, _ in forms) + r')(?![\w-])', re.I)
+        lookup = {f.lower(): n for f, n in forms}
+        for m in rx.finditer(prose):
+            word = re.sub(r'\s+', ' ', m.group(0)).lower()
+            used.add(lookup.get(word) or lookup.get(word[:-1]) or lookup.get(word[:-2]))
+        prose = rx.sub(' ', prose)
+    loose, shown = Counter(), {}
+    for m in LABELS.finditer(prose):
+        word = re.sub(r'\s+', ' ', m.group(0))
+        loose[word.lower()] += 1
+        shown.setdefault(word.lower(), word)  # "Seed 12" and "seed 12" are one label, shown as first written
+    return {'names': len(entries),
+            'names_unused': [e['name'] for e in entries if e['name'] not in used],
+            'names_undefined': [f'{shown[w]} ({n})' for w, n in sorted(loose.items(), key=lambda kv: (-kv[1], kv[0]))]}
+
+
+def names_assets(text):
+    """The head style and the scripts a brief with names needs. The hover-card engine is data-figures' own, added
+    only when the page did not paste it, because two engines would draw two cards."""
+    if not NAMES_ISLAND.search(text):
+        return '', ''
+    css, js = read(HERE / 'assets/names.css'), read(HERE / 'assets/names.js')
+    engine = ''
+    if '.tip{position:fixed' not in text:
+        css = read(FIGS / 'assets/hovercard.css') + css
+    if "tip.id = 'tip'" not in text:
+        engine = read(FIGS / 'assets/hovercard.js')
+    for script in (js, engine):
+        if '</script' in script.lower():
+            raise Refusal('a names script contains a closing script tag')
+    return '<style>' + css + '</style>', '<script>' + js + '</script>' + ('<script>' + engine + '</script>' if engine else '')
+
+
 def check(path):
     text, meta, revision, anchors, links = inspect(path)
     result = {'id': meta['id'], 'revision': revision, 'anchors': len(anchors), 'links': len(links)}
@@ -416,6 +529,7 @@ def check(path):
         # Brevity is reported, not enforced: a long section is the writer's call, made with the number in view.
         result.update(reading_support().brevity(text))
         region = CONTENT.search(text)[1]
+        result.update(names_report(text, region))
     else:
         region = markdown_prose(text)
         # Explicit ids and ^blocks survive a heading rename; heading slugs, also counted in anchors, do not.
@@ -693,7 +807,8 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
         reading_block, _ = island(old, 'report-reading')
     markup += reading_block
     head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">'
-    head += '<style>' + base + '</style>' + wall + '<style>' + note_css + '</style>'
+    names_head, names_js = names_assets(text)
+    head += '<style>' + base + '</style>' + wall + '<style>' + note_css + '</style>' + names_head
     config = '<script>window.NOTES_TARGETS=[[\'[data-brief-anchor]\',\'brief\']];window.NOTES_FILE=' + encode(identity + '-' + revision[7:19]) + ';</script>'
     payload = markup + '<script type="application/json" id="brief-meta">' + encode(meta) + '</script>' + config
     bridge = read(HERE / 'assets/feedback-bridge.js')
@@ -705,6 +820,7 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
     age_js = read(HERE / 'assets/age-badge.js')
     if '</script' in age_js.lower():
         raise Refusal('age badge script contains a closing script tag')
+    payload += names_js  # before notes.js and reading.js, so their panels are not marked as prose
     payload += '<script>' + read(LOOK / 'assets/sections.js') + '</script><script>' + note_js + '</script><script>' + bridge + '</script><script>' + reading_js + '</script><script>' + age_js + '</script>'
     if 'data-post-kit' in text:  # a brief that hands over a video to post (reference/posting.md)
         post_js = read(HERE / 'assets/post-kit.js')
@@ -1775,6 +1891,9 @@ HTML_SCAFFOLD = '''<!doctype html>
 <section class="pane"><h2 id="sec-next" data-brief-anchor="sec-next"><span class="n">02</span> TODO(brief): what follows</h2>
 <p>TODO(brief): the consequence, the open question or the ask.</p></section>
 <footer><p>Primary artifact: this brief. Evidence notes, feedback maps and source are supporting links.</p></footer></main>
+<!-- Names: every label the prose uses (seed 12, block K, C12, an update), each with what it points to. Its mentions get a
+     dotted underline and a hover card. check lists labels still without one in names_undefined. reference/names.md -->
+<script type="application/json" id="brief-names">[]</script>
 <!--/brief-content-->
 <!--BRIEF:notes--></body></html>
 '''

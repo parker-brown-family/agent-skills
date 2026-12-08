@@ -174,6 +174,52 @@ class BriefTests(unittest.TestCase):
         (self.root / 'proof.md').write_text('# Proof\n\n## Validation\n\nChecked.\n')
         self.assertEqual(brief.check(self.markdown)['links'], 1)
 
+    # Names (reference/names.md): a label in the prose gets a hover card saying what it points to.
+    def named(self, names, prose='<p>Seed 12 regressed after 34 updates; C12 and arm K did not.</p>'):
+        island = '<script type="application/json" id="brief-names">' + json.dumps(names) + '</script>'
+        self.src.write_text(SOURCE.replace('<p>A comment stays attached to its passage.</p>', prose + island))
+        self.build()
+        return brief.read(self.out)
+
+    def test_names_build_brings_marks_cards_and_one_hover_engine(self):
+        page = self.named([{'name': 'seed 12', 'kind': 'model', 'is': 'The model started from random seed 12.'}])
+        self.assertIn('.nm{', page)
+        self.assertIn('idOf(', page)
+        self.assertEqual(page.count("tip.id = 'tip'"), 1)
+        # names.js runs before notes.js, so the notes panels are never marked as prose
+        self.assertLess(page.index('idOf('), page.index(brief.read(brief.KIT / 'assets/notes.js')[:200]))
+
+    def test_names_build_keeps_a_pasted_hover_engine_single(self):
+        engine = brief.read(brief.FIGS / 'assets/hovercard.js')
+        page = self.named([{'name': 'seed 12', 'is': 'The model started from random seed 12.'}],
+                          prose='<p>Seed 12 regressed.</p><script>' + engine + '</script>')
+        self.assertEqual(page.count("tip.id = 'tip'"), 1)
+
+    def test_a_brief_without_names_gets_no_names_layer(self):
+        self.build()
+        self.assertNotIn('idOf(', brief.read(self.out))
+        report = brief.check(self.out)
+        self.assertEqual((report['names'], report['names_undefined']), (0, []))
+
+    def test_check_lists_labels_with_no_card_and_names_never_used(self):
+        self.named([{'name': 'seed 12', 'is': 'The model started from random seed 12.'},
+                    {'name': 'update', 'is': 'One training step over 16 graded replies.'},
+                    {'name': 'block K', 'is': 'The second block of training.'}])
+        report = brief.check(self.out)
+        self.assertEqual(report['names'], 3)
+        self.assertEqual(report['names_unused'], ['block K'])   # "updates" counts as a use of "update"
+        self.assertEqual(report['names_undefined'], ['arm K (1)', 'C12 (1)'])
+
+    def test_check_refuses_a_name_that_does_not_say_what_it_is(self):
+        self.named([{'name': 'seed 12', 'is': ''}, {'name': 'C12', 'is': 'x', 'also': ['seed 12']}])
+        with self.assertRaisesRegex(brief.Refusal, "'seed 12' does not say what it is.*names two entries"):
+            brief.check(self.out)
+
+    def test_labels_inside_drawings_code_and_links_are_not_counted(self):
+        self.named([], prose='<p>Plain.</p><div><svg viewBox="0 0 1 1"><text>C12</text></svg></div>'
+                             '<p><code>S0</code> <a href="#top">arm K</a> <span data-no-names>H4</span></p>')
+        self.assertEqual(brief.check(self.out)['names_undefined'], [])
+
     def test_manual_html_content_edit_changes_fingerprint(self):
         self.build()
         map_path = self.map_for(self.out)
