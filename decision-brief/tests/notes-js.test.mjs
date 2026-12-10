@@ -390,6 +390,44 @@ test('picking an option on a choice writes it into the notes, one pick per choic
     await p.ctx.close();
   });
 
+test('a picked card glitches once, cleans up after itself, and never under reduced motion (2026-12-10)',
+  'a pick lit the card green and nothing more; Parker asked for the CUDA tube\'s jitter, wiggle and half its degauss jelly',
+  async (b, expect) => {
+    const choice = '<div class="ask choice" id="q-fx" data-brief-anchor="q-fx"><h3>Which?</h3><div class="options">' +
+      '<div class="option" data-rec><h4>One</h4><p>First.</p></div><div class="option"><h4>Two</h4><p>Second.</p></div></div></div>\n';
+    const html = buildBrief(REL, { notesFile: 'glitch-gggggggggggg' }).replace('</section>\n</main>', choice + '</section>\n</main>');
+    const f = file(html);
+    const ctx = await b.newContext({ reducedMotion: 'no-preference', viewport: { width: 1100, height: 900 } });
+    const page = await ctx.newPage();
+    const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(f.url, { waitUntil: 'load' });
+    await page.locator('.choice .option >> nth=1').click();
+    const during = await page.evaluate(() => {
+      const c = document.querySelectorAll('.choice .option')[1];
+      return { split: c.classList.contains('fx-split'), filter: c.style.filter, filters: document.querySelectorAll('#pick-fx-defs filter').length,
+        saved: (() => { const e = { detail: {} }; document.dispatchEvent(new CustomEvent('decision-brief:snapshot', { detail: e.detail })); return e.detail.html; })() };
+    });
+    expect(during.split && /url\(/.test(during.filter) && during.filters === 2, 'picking a card starts its glitch: colour split, the wobble filter, two noise filters',
+      trunc({ ...during, saved: undefined }));
+    const body = (during.saved.match(/<main>[\s\S]*<\/main>/) || [''])[0];
+    expect(!/fx-split|pick-fx|translate:|filter:/.test(body) && !during.saved.includes('id="pick-fx-defs"'), 'a copy saved mid-glitch carries none of it',
+      trunc(body.match(/<div class="option[^>]*>/g)));
+    await page.waitForTimeout(1300);
+    const after = await page.evaluate(() => {
+      const c = document.querySelectorAll('.choice .option')[1];
+      return { split: c.classList.contains('fx-split'), style: c.getAttribute('style') || '', kids: [...c.children].map((k) => k.style.filter).join(''),
+        filters: document.querySelectorAll('#pick-fx-defs filter').length };
+    });
+    expect(!after.split && !/translate|filter/.test(after.style) && !after.kids && after.filters === 0, 'after a second and a half the card is exactly as it was', trunc(after));
+    expect(!errors.length, 'no page errors', errors.join(' | '));
+    await ctx.close();
+    const still = await openPage(b, f.url);
+    await still.page.locator('.choice .option >> nth=0').click();
+    const calm = await still.page.evaluate(() => ({ split: !!document.querySelector('.fx-split'), defs: !!document.getElementById('pick-fx-defs') }));
+    expect(!calm.split && !calm.defs, 'under reduced motion a pick never glitches', trunc(calm));
+    await still.ctx.close();
+  });
+
 // ---------------------------------------------------------------------------------------
 const b = await launch();
 console.log(`notes.js under test: ${rev ? rev : 'assets/notes.js (working tree)'}\n`);

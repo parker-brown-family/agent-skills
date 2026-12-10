@@ -685,9 +685,93 @@
     if (was !== name) list.push({ text: 'Picked: ' + name + (rec ? ' (recommended)' : ''), title: el.dataset.ntitle, ts: stamp() });
     if (list.length) N[nid] = list; else delete N[nid];
     save(); badges(); showPicks(el);
+    if (was !== name) glitch(o);
     if (active === nid && document.getElementById('d-note') && document.getElementById('d-note').open) render();
     toast(was === name ? 'Pick taken back: ' + name : 'Picked: ' + name + ' · added to your notes on this decision');
   }
+  /* ---- a picked card glitches like the CUDA tube ----
+     Parker, 2026-12-10, from a workshop of four glitches lifted from the CUDA CRT's
+     tube_disturb (~/Work/cuda-crt/tube_map.h): "sync jitter and wiggley text as is + degauss
+     wobble but with 50% of the 'jelly' look all together as one", then "Love it - go!".
+     The three start together when a card is picked and again every 4 to 15 seconds while it
+     stays picked, never while the tab is hidden, and never under reduced motion. Each touches
+     only the picked card, through transforms and filters, so nothing beside it moves. */
+  var JELLY = 0.5, FX_EVERY = [4, 15], fxMade = 0, fxDefs = null;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  /* Noise that varies only down the card, so each row of pixels shifts sideways on its own. */
+  function sideways(fy) {
+    if (!fxDefs) {
+      fxDefs = document.createElementNS(SVGNS, 'svg');
+      fxDefs.id = 'pick-fx-defs';
+      fxDefs.setAttribute('aria-hidden', 'true'); fxDefs.setAttribute('focusable', 'false');
+      fxDefs.setAttribute('data-reader-ui', '');
+      fxDefs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      document.body.appendChild(fxDefs);
+    }
+    var id = 'pick-fx-' + (++fxMade), f = document.createElementNS(SVGNS, 'filter');
+    f.setAttribute('id', id); f.setAttribute('x', '-6%'); f.setAttribute('width', '112%');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = '<feTurbulence type="fractalNoise" baseFrequency="0 ' + fy + '" numOctaves="1" seed="1"/>' +
+      '<feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 .5  0 0 0 0 0  0 0 0 0 1"/>' +
+      '<feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/>';
+    fxDefs.appendChild(f);
+    return { url: 'url(#' + id + ')', turb: f.firstChild, disp: f.lastChild, done: function () { f.remove(); } };
+  }
+  function fxRun(ms, step, done) {
+    var t0 = performance.now();
+    (function tick(now) {
+      var k = (now - t0) / ms;
+      if (k >= 1) { done(); return; }
+      step(Math.max(0, k)); requestAnimationFrame(tick);
+    })(t0);
+  }
+  /* Sync jitter: the card hops a few pixels with its colours split, for a third of a second. */
+  function jitter(card, done) {
+    card.classList.add('fx-split');
+    fxRun(320, function () {
+      card.style.translate = Math.round(Math.random() * 6 - 3) + 'px ' + Math.round(Math.random() * 4 - 2) + 'px';
+    }, function () { card.style.translate = ''; card.classList.remove('fx-split'); done(); });
+  }
+  /* Wiggly text: each line of the card's words slips sideways by its own amount. */
+  function wiggle(card, done) {
+    var tear = sideways(0.6), frame = 0;
+    var parts = Array.prototype.filter.call(card.children, function (e) { return /^(H4|P|UL)$/.test(e.tagName); });
+    card.classList.add('fx-split');
+    parts.forEach(function (e) { e.style.filter = tear.url; });
+    fxRun(420, function (k) {
+      tear.turb.setAttribute('seed', String(++frame));
+      tear.disp.setAttribute('scale', String(22 * Math.sin(Math.PI * k) + 6));
+    }, function () { parts.forEach(function (e) { e.style.filter = ''; }); card.classList.remove('fx-split'); tear.done(); done(); });
+  }
+  /* Degauss wobble: a wave bends the card and swings its colour, dying away over a second.
+     JELLY scales the bend only. The card's own filter transition would swallow a url() filter. */
+  function degauss(card, done) {
+    var wave = sideways(0.016);
+    card.style.transition = 'none';
+    fxRun(950, function (k) {
+      var amp = Math.exp(-3.2 * k);
+      wave.turb.setAttribute('seed', String(1 + Math.floor(k * 3)));
+      wave.disp.setAttribute('scale', String(220 * JELLY * amp * Math.cos(15 * k)));
+      card.style.filter = wave.url + ' saturate(' + (1 + 3 * amp).toFixed(2) + ') hue-rotate(' +
+        (140 * amp * Math.sin(11 * k)).toFixed(1) + 'deg) brightness(' + (1 + 0.35 * amp).toFixed(2) + ')';
+    }, function () { card.style.filter = ''; card.style.transition = ''; wave.done(); done(); });
+  }
+  function glitch(card) {
+    if (reduceMotion || card.__glitching || !card.isConnected) return;
+    card.__glitching = true;
+    var left = 3;
+    function one() { if (--left === 0) card.__glitching = false; }
+    jitter(card, one); wiggle(card, one); degauss(card, one);
+  }
+  function glitchLater(el) {
+    if (reduceMotion) return;
+    setTimeout(function () {
+      var card = el.isConnected && !document.hidden && el.querySelector('.options > .option.picked');
+      if (card) glitch(card);
+      glitchLater(el);
+    }, (FX_EVERY[0] + Math.random() * (FX_EVERY[1] - FX_EVERY[0])) * 1000);
+  }
+
   function choiceZones() {
     Array.prototype.forEach.call(document.querySelectorAll(CHOICE_SEL), function (el) {
       if (!el.dataset.nid || el.closest('#d-note, #d-export, .notebar')) return;
@@ -716,6 +800,7 @@
         });
       });
       showPicks(el);
+      glitchLater(el);
     });
   }
 
@@ -743,6 +828,15 @@
       });
     });
     Array.prototype.forEach.call(doc.querySelectorAll('.has-pick'), function (n) { n.classList.remove('has-pick'); });
+    /* A glitch caught mid-flight leaves nothing in a saved copy. */
+    var defs = doc.querySelector('#pick-fx-defs');
+    if (defs) defs.remove();
+    Array.prototype.forEach.call(doc.querySelectorAll('.options .option, .options .option > *'), function (n) {
+      n.classList.remove('fx-split');
+      ['translate', 'filter', 'transition'].forEach(function (k) { n.style.removeProperty(k); });
+      if (n.getAttribute('style') === '') n.removeAttribute('style');
+      if (!n.classList.length && n.hasAttribute('class')) n.removeAttribute('class');
+    });
     Array.prototype.forEach.call(doc.querySelectorAll('.concurrable'), function (n) {
       n.classList.remove('concurrable', 'has-concur', 'concur-jolt');
     });

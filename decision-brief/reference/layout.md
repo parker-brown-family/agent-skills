@@ -186,6 +186,12 @@ as bullets with the recommendation in italics. Parker, 2026-12-10, on a brief th
   islands, the review server, Terminal Delight, the copied map), and a card lights from the
   notes on load, so a pick typed by hand as a note lights it too. `brief.py orient` reads the
   pick as the decision's answer.
+- **The recommended card breathes and a picked card glitches.** The recommended card's glow rises
+  and falls every three seconds. A picked card glitches like the CUDA tube when it is picked and
+  every 4 to 15 seconds after: a sync jitter, its words tearing sideways line by line, and a
+  degauss wave at half strength (`JELLY` in notes.js), all within about a second. Only that card
+  moves; a hidden tab and the reduce-motion setting stop it. Parker chose these from a workshop on
+  2026-12-10. Write nothing for it; notes.js does it.
 - **A choice takes no concur stamp.** The recommended card is the stamp: picking it is the
   agreement.
 
