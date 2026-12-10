@@ -91,7 +91,8 @@
   /* Concurs: { anchor: 'YYYY-MM-DD HH:MM' }, under their own key and island. */
   var CKEY = 'concurs:' + FILE;
   var SKEY = 'notes-sync:' + FILE;
-  var CONCUR_SEL = window.CONCUR_TARGETS || '.grill .q:not(.ask .q), .grill-q, .ask';
+  /* A .choice is a decision with options: its picked card is its answer, so it takes no stamp. */
+  var CONCUR_SEL = window.CONCUR_TARGETS || '.grill .q:not(.ask .q):not(.choice), .grill-q:not(.choice), .ask:not(.choice)';
   var WORD = String(window.CONCUR_WORD || 'concur').toLowerCase();
   var WORDS = WORD === 'concur' ? 'concurs' : WORD;
   var WORD_DONE = WORD === 'concur' ? 'Concurred' : WORD.charAt(0).toUpperCase() + WORD.slice(1);
@@ -482,15 +483,19 @@
     save(); render(); badges();
   }
 
+  /* A deleted note stays deleted in this browser, even when an island still carries it. */
+  function forget(nid, n) {
+    if (!ROOT) return;
+    var g = stored(GONE) || {}, ids = Array.isArray(g.ids) ? g.ids : [];
+    ids.push(noteId(nid, n));
+    try { localStorage.setItem(GONE, JSON.stringify({ ids: ids })); } catch (e) {}
+  }
+
   function del(i) {
-    if (ROOT) {
-      var g = stored(GONE) || {}, ids = Array.isArray(g.ids) ? g.ids : [];
-      ids.push(noteId(active, N[active][i]));
-      try { localStorage.setItem(GONE, JSON.stringify({ ids: ids })); } catch (e) {}
-    }
+    forget(active, N[active][i]);
     N[active].splice(i, 1);
     if (!N[active].length) delete N[active];
-    save(); render(); badges();
+    save(); render(); badges(); showAllPicks();
   }
 
   /* ---- the map: anchored, compact, prompt-ready ---- */
@@ -616,6 +621,104 @@
     return last;
   }
 
+  /* ---- choices: a decision whose options are cards the reader picks between ----
+     Parker, 2026-12-10, on a brief whose three choices were a bullet list with the
+     recommendation in italics: "CHOICES section needs to act like the concur section ...
+     big cards with info, then some stats ... recommended choices get a phosphor glow.
+     SELECTING a choice adds selection to ANNOTATION".
+
+     So a pick IS a note on the decision, "Picked: <option>", and nothing else. It travels
+     every path a note already travels (this browser, the islands, the review server,
+     Terminal Delight, the copied map), and each card reads its lit state back from the
+     notes, so a pick typed by hand as a note lights its card too. One pick per decision:
+     picking another card replaces the pick, and picking the lit card again takes it back.
+
+       <div class="ask choice" id="q-line" data-brief-anchor="q-line">
+         <h3>The question</h3>
+         <div class="options">
+           <div class="option" data-rec> <h4>Option name</h4> <p>…</p>
+             <ul class="stats"><li style="--v:.9"><span>Cost</span><b>$0</b></li></ul>
+           </div> …
+         </div>
+       </div>
+
+     An option's name is data-option if it has one, else its h4. */
+  var PICK = /^Picked: (.+?)(?: \(recommended\))?$/;
+  var CHOICE_SEL = window.CHOICE_TARGETS || '.choice';
+  function optionName(o) {
+    var h = o.querySelector('h4');
+    return o.dataset.option || (h ? h.textContent : '').replace(/\s+/g, ' ').trim();
+  }
+  function pickedIn(nid) {
+    var list = N[nid] || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var m = PICK.exec(String(list[i].text || '').trim());
+      if (m) return m[1];
+    }
+    return null;
+  }
+  function showPicks(el) {
+    var got = pickedIn(el.dataset.nid), lit = false;
+    Array.prototype.forEach.call(el.querySelectorAll('.option'), function (o) {
+      var on = got !== null && optionName(o) === got;
+      o.classList.toggle('picked', on);
+      o.setAttribute('aria-checked', on ? 'true' : 'false');
+      lit = lit || on;
+    });
+    el.classList.toggle('has-pick', lit);
+    Array.prototype.forEach.call(document.querySelectorAll('nav.sections a[href="#' + el.dataset.nid + '"]' +
+      (el.id && el.id !== el.dataset.nid ? ', nav.sections a[href="#' + el.id + '"]' : '')),
+      function (a) { a.classList.toggle('has-concur', lit); });
+  }
+  function showAllPicks() {
+    Array.prototype.forEach.call(document.querySelectorAll(CHOICE_SEL), function (el) {
+      if (el.dataset.nid) showPicks(el);
+    });
+  }
+  function pick(el, o) {
+    var nid = el.dataset.nid, name = optionName(o), was = pickedIn(nid);
+    var list = N[nid] || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (PICK.test(String(list[i].text || '').trim())) { forget(nid, list[i]); list.splice(i, 1); }
+    }
+    var rec = o.hasAttribute('data-rec');
+    if (was !== name) list.push({ text: 'Picked: ' + name + (rec ? ' (recommended)' : ''), title: el.dataset.ntitle, ts: stamp() });
+    if (list.length) N[nid] = list; else delete N[nid];
+    save(); badges(); showPicks(el);
+    if (active === nid && document.getElementById('d-note') && document.getElementById('d-note').open) render();
+    toast(was === name ? 'Pick taken back: ' + name : 'Picked: ' + name + ' · added to your notes on this decision');
+  }
+  function choiceZones() {
+    Array.prototype.forEach.call(document.querySelectorAll(CHOICE_SEL), function (el) {
+      if (!el.dataset.nid || el.closest('#d-note, #d-export, .notebar')) return;
+      var group = el.querySelector('.options');
+      if (!group || group.hasAttribute('data-picks')) return;
+      group.setAttribute('data-picks', '');
+      group.setAttribute('role', 'radiogroup');
+      group.setAttribute('aria-label', el.dataset.ntitle);
+      Array.prototype.forEach.call(group.querySelectorAll('.option'), function (o) {
+        o.setAttribute('role', 'radio');
+        o.tabIndex = 0;
+        if (o.hasAttribute('data-rec') && !o.querySelector(':scope > .rec-pill')) {
+          var pill = document.createElement('span');
+          pill.className = 'rec-pill';
+          pill.setAttribute('data-reader-ui', '');
+          pill.textContent = '\u2605 recommended';
+          o.insertBefore(pill, o.firstChild);
+        }
+        o.addEventListener('click', function (ev) {
+          if (ev.target.closest('a, button, summary, input, textarea, [data-dlg]')) return;
+          pick(el, o);
+        });
+        o.addEventListener('keydown', function (ev) {
+          if (ev.target !== o || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+          ev.preventDefault(); pick(el, o);
+        });
+      });
+      showPicks(el);
+    });
+  }
+
   function snapshotNotes() {
     var rev = new Date().toISOString();
     var doc = document.documentElement.cloneNode(true);
@@ -629,8 +732,17 @@
     /* Concur UI is rebuilt on load, so strip it; the answers go into their own island,
        created here, where the reference writer puts it, if the brief predates it and
        there is something to put in it. */
-    Array.prototype.forEach.call(doc.querySelectorAll('.concur-zone, #concur-defs, #concur-cnt'),
+    Array.prototype.forEach.call(doc.querySelectorAll('.concur-zone, #concur-defs, #concur-cnt, .rec-pill'),
       function (n) { n.remove(); });
+    /* Picks are notes, already in the island; their cards are rebuilt on load. */
+    Array.prototype.forEach.call(doc.querySelectorAll('.options[data-picks]'), function (g) {
+      g.removeAttribute('data-picks'); g.removeAttribute('role'); g.removeAttribute('aria-label');
+      Array.prototype.forEach.call(g.querySelectorAll('.option'), function (o) {
+        ['role', 'tabindex', 'aria-checked'].forEach(function (a) { o.removeAttribute(a); });
+        o.classList.remove('picked');
+      });
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll('.has-pick'), function (n) { n.classList.remove('has-pick'); });
     Array.prototype.forEach.call(doc.querySelectorAll('.concurrable'), function (n) {
       n.classList.remove('concurrable', 'has-concur', 'concur-jolt');
     });
@@ -664,7 +776,7 @@
 
   function clearNotes() {
     if (!confirm('Delete every note in this brief?')) return;
-    N = {}; save(); badges();
+    N = {}; save(); badges(); showAllPicks();
   }
 
   // The local review adapter diffs exact entries; it never sends replacement note maps.
@@ -712,6 +824,7 @@
     });
     tag();
     concurZones();
+    choiceZones();
     badges();
   }
 

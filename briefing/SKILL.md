@@ -65,6 +65,8 @@ HTML briefs are drawn, and the drawings carry the argument with prose as their c
 
 A decision card holds what the reader needs to stamp, in 80 words at most: the question, what was chosen and why, a link to any reasoning, and a last line. That line says **Meanwhile** when you've carried on, and **Recommendation** when the choice is waiting on the reader. `check` refuses a longer card, and the reasoning goes in a section it links to. Judgement calls work the same way: `call` refuses a long title, choice or reason, and `--see` links the row to the section that holds the rest.
 
+**A choice between named options is a card per option, never a bulleted list.** Mark the decision `.ask.choice` and give each option a `.option` card in an `.options` grid: its name as an `h4`, a line or two, and a few `ul.stats` bars. Put `data-rec` on the recommended option, which then glows. Clicking a card writes `Picked: <name>` into the decision's notes, so the pick reaches the agent with every other note, and `orient` reads it as the answer. A choice takes no concur stamp. Parker, 2026-12-10: *"recommended choices get a phosphor glow. SELECTING a choice adds selection to ANNOTATION"*. `check` holds each option to 60 words and refuses options a pick could not tell apart. [The markup](../decision-brief/reference/layout.md#a-choice-between-options-is-cards-never-a-list)
+
 If the host keeps a house style or a list of flagged phrases, read it before drafting and again before delivery. A proposed mechanism stays proposed until it is tested.
 
 ## Know the Stage

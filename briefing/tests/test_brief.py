@@ -1266,6 +1266,37 @@ class NextRoundTests(WorkLoopFixture):
         with self.assertRaisesRegex(brief.Refusal, r'decisions over 80 words: q-a \(81\)'):
             brief.check(self.page('long', card(80)))
 
+    def choice(self, *options, words=0):
+        cards = ''.join(f'<div class="option"{" data-rec" if rec else ""}>{f"<h4>{name}</h4>" if name else ""}'
+                        f'<p>{" ".join(["word"] * words)}</p><ul class="stats"><li style="--v:.5"><span>Cost</span><b>$1</b></li></ul></div>'
+                        for name, rec in options)
+        return (f'<div class="grill"><div class="ask choice" id="q-line" data-brief-anchor="q-line"><h3>Which line?</h3>'
+                f'<div class="options">{cards}</div></div></div>')
+
+    def test_a_choice_counts_each_option_on_its_own_and_refuses_one_a_pick_cannot_name(self):
+        # Three options at 60 words each (name and stats included) would be 180 on the card; each is held to its own limit instead.
+        fits = self.choice(('Toll-free', True), ('Local', False), ('Neither', False), words=brief.OPTION_WORDS - 3)
+        self.assertTrue(brief.check(self.page('fits', fits))['revision'])
+        self.assertEqual([o['name'] for o in brief.Decisions(fits).decisions()[0]['options']], ['Toll-free', 'Local', 'Neither'])
+        with self.assertRaisesRegex(brief.Refusal, r'option Local has \d+ words, over 60'):
+            brief.check(self.page('long', self.choice(('Toll-free', True), ('Local', False), words=brief.OPTION_WORDS)))
+        with self.assertRaisesRegex(brief.Refusal, 'every option needs a name'):
+            brief.check(self.page('unnamed', self.choice(('Toll-free', True), ('', False))))
+        with self.assertRaisesRegex(brief.Refusal, 'two options share the name Local'):
+            brief.check(self.page('twins', self.choice(('Local', True), ('Local', False))))
+        with self.assertRaisesRegex(brief.Refusal, 'at least two'):
+            brief.check(self.page('alone', self.choice(('Local', True))))
+
+    def test_orient_reads_a_pick_on_a_choice_as_its_answer(self):
+        page = self.page('picked', self.choice(('Toll-free', True), ('Local', False)))
+        self.assertEqual([d['anchor'] for d in brief.orient(page)['unstamped']], ['q-line'])
+        self.stamp(page, notes={'q-line': [{'text': 'Picked: Local', 'title': 'Which line?', 'ts': '2026-12-10 18:00'},
+                                           {'text': 'Picked: Toll-free (recommended)', 'title': 'Which line?', 'ts': '2026-12-10 18:01'}]})
+        tree = brief.orient(page)
+        self.assertEqual(tree['unstamped'], [])
+        self.assertEqual([d['title'] for d in tree['approved']], ['Which line? → picked: Toll-free'])
+        self.assertIn('[q-line]  Which line? → picked: Toll-free', brief.orient_text(tree).split('STANDING')[1].split('NOT STAMPED')[0])
+
     def test_a_generated_call_row_is_held_to_its_fields_and_not_to_the_card_limit(self):
         brief.record_call(self.ledger, 'word ' * brief.CALL_WORDS['title'], 'word ' * brief.CALL_WORDS['chose'],
                           'word ' * brief.CALL_WORDS['because'], 'low', 'low', call_id='call-at-every-limit')

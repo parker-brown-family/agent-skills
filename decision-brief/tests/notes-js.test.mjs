@@ -334,6 +334,62 @@ test('a half-typed note survives a reload, and is gone once it is added (2026-11
     await p.ctx.close();
   });
 
+test('picking an option on a choice writes it into the notes, one pick per choice (2026-12-10)',
+  'choices were a bullet list with the recommendation in italics: nothing to press, and the reader retyped the pick as a note',
+  async (b, expect) => {
+    const choice = '<div class="ask choice" id="q-line" data-brief-anchor="q-line"><h3>Which test line?</h3>' +
+      '<div class="options">' +
+      '<div class="option" data-rec><h4>Move the toll-free</h4><p>No spend.</p><ul class="stats"><li style="--v:1"><span>Cost</span><b>$0</b></li></ul></div>' +
+      '<div class="option"><h4>Buy a local number</h4><p>About $1 a month.</p><ul class="stats"><li><span>Cost</span><b>unknown</b></li></ul></div>' +
+      '</div></div>\n';
+    const html = buildBrief(REL, { notesFile: 'choice-cccccccccccc' }).replace('</section>\n</main>', choice + '</section>\n</main>');
+    const f = file(html);
+    const p = await openPage(b, f.url);
+    const q = '.choice';
+    const look = () => p.page.evaluate(() => {
+      const c = document.querySelector('.choice');
+      return { picked: [...c.querySelectorAll('.option.picked h4')].map((h) => h.textContent),
+        checked: [...c.querySelectorAll('.option')].map((o) => o.getAttribute('aria-checked')),
+        lit: c.classList.contains('has-pick'), concur: !!c.querySelector('.concur-zone'),
+        pill: c.querySelectorAll('.rec-pill').length, notes: (document.getElementById('note-count') || {}).textContent };
+    });
+    let s = await look();
+    expect(!s.concur, 'a choice takes no concur stamp: its picked card is its answer');
+    expect(s.pill === 1, 'the recommended option, and only it, carries the recommended pill', trunc(s));
+    expect(!s.lit && s.picked.length === 0, 'nothing is picked before the reader picks', trunc(s));
+    await p.page.locator(`${q} .option >> nth=1`).click();
+    s = await look();
+    expect(JSON.stringify(s.picked) === '["Buy a local number"]' && s.checked.join() === 'false,true' && s.notes === '1',
+      'a click picks that option, and the pick counts as one note', trunc(s));
+    await p.page.locator(`${q} .option >> nth=0`).focus();
+    await p.page.keyboard.press('Enter');
+    s = await look();
+    expect(JSON.stringify(s.picked) === '["Move the toll-free"]' && s.notes === '1', 'Enter on another option replaces the pick, never adds a second', trunc(s));
+    await p.page.reload({ waitUntil: 'load' });
+    s = await look();
+    expect(JSON.stringify(s.picked) === '["Move the toll-free"]', 'the pick survives a reload, read back from the notes', trunc(s));
+    const map = await copyMap(p.page);
+    expect(/\n\[[a-z0-9-]+\] Which test line\?\n/.test(map) && map.includes('  · Picked: Move the toll-free (recommended)'),
+      'the copied map carries the pick on the decision\'s own anchor', trunc(map));
+    await p.page.locator(`${q} .option >> nth=0`).click();
+    s = await look();
+    expect(!s.lit && s.notes === '0', 'clicking the picked option again takes the pick back', trunc(s));
+    await p.page.locator(`${q} > .note-btn`).click();
+    await p.page.fill('#note-text', 'Picked: Buy a local number');
+    await p.page.click('#d-note [data-note-action="add"]');
+    await p.page.click('#d-note .note-actions [data-close]');
+    await p.page.reload({ waitUntil: 'load' });
+    s = await look();
+    expect(JSON.stringify(s.picked) === '["Buy a local number"]', 'a pick typed by hand as a note lights its card', trunc(s));
+    const saved = await p.page.evaluate(() => { const e = { detail: {} }; const ev = new CustomEvent('decision-brief:snapshot', { detail: e.detail }); document.dispatchEvent(ev); return e.detail.html; });
+    // Only the page's own markup: the inlined notes.js and notes.css name these classes too.
+    const body = ((saved || '').match(/<main>[\s\S]*<\/main>/) || [''])[0];
+    expect(body.includes('Move the toll-free') && !/rec-pill|aria-checked|data-picks|role="radio|class="[^"]*\bpicked\b|has-pick/.test(body),
+      'a saved copy keeps no pick UI, only the note', trunc(body.match(/<div class="option[^>]*>|<span class="rec-pill[^>]*>/g)));
+    expect(!p.errors.length, 'no page errors', p.errors.join(' | '));
+    await p.ctx.close();
+  });
+
 // ---------------------------------------------------------------------------------------
 const b = await launch();
 console.log(`notes.js under test: ${rev ? rev : 'assets/notes.js (working tree)'}\n`);

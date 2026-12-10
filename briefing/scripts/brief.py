@@ -45,6 +45,10 @@ KIT_FILES = [KIT / 'assets/base.css', KIT / 'assets/notes.css', KIT / 'assets/no
 UNWRITTEN = 'TODO(brief)'
 # A card holds the question and the recommendation; anything longer belongs in a section it links to.
 DECISION_WORDS = 80
+# A choice's options are cards of their own (`.choice .options .option`), each with a name, a few lines and stats.
+OPTION_WORDS = 60
+# How notes.js records a pick on a choice: a note on the decision, "Picked: <option>".
+PICK = re.compile(r'^Picked: (.+?)(?: \(recommended\))?$')
 CALL_WORDS = {'title': 12, 'chose': 15, 'because': 25}
 # What notes.js gives a CONCUR stamp: `.ask`, `.grill-q`, and `.q` inside a `.grill` but not inside an `.ask`.
 DECISION_CLASSES = {'ask', 'grill-q'}
@@ -127,10 +131,13 @@ class Decisions(HTMLParser):
     """The decisions a reader can stamp, in document order, with each one's anchor and title.
 
     Mirrors notes.js's CONCUR selector: `.ask`, `.grill-q`, and `.q` inside a `.grill` but not inside an
-    `.ask`. The title is the text of the first h3, h4 or b inside it."""
+    `.ask`. The title is the text of the first h3, h4 or b inside it. A `.choice` among them is answered
+    by picking one of its `.option` cards rather than by a stamp; each option's words are its own and do
+    not count toward the card, and its name is its `data-option` or its h4."""
     def __init__(self, text):
         super().__init__()
         self.stack, self.found, self.capture = [], [], None
+        self.options_at, self.option, self.option_name = [], None, None
         self.feed(text)
 
     def owner(self):
@@ -155,8 +162,17 @@ class Decisions(HTMLParser):
         # notes.js: '.grill .q:not(.ask .q), .grill-q, .ask' — only an .ask ancestor excludes a .q.
         if classes & DECISION_CLASSES or ('q' in classes and in_grill and not in_ask):
             self.found.append({'anchor': attrs.get('data-brief-anchor'), 'title': '', 'tag': tag, 'words': 0,
-                               'generated': 'data-call' in attrs})
+                               'generated': 'data-call' in attrs, 'choice': 'choice' in classes, 'options': []})
             index = len(self.found) - 1
+        owner = self.owner()
+        if 'options' in classes and owner is not None:
+            self.options_at.append(len(self.stack))
+        elif 'option' in classes and self.options_at and self.option is None:
+            self.option = {'name': ' '.join((attrs.get('data-option') or '').split()), 'words': 0,
+                           'rec': 'data-rec' in attrs, 'depth': len(self.stack)}
+            self.found[owner]['options'].append(self.option)
+        if tag == 'h4' and self.option is not None and not self.option['name'] and self.option_name is None:
+            self.option_name = len(self.stack)
         self.stack.append((tag, 'grill' in classes, index, 'ask' in classes))
         owner = self.owner()
         if tag in ('h3', 'h4', 'b') and owner is not None and not self.found[owner]['title'] and self.capture is None:
@@ -172,18 +188,58 @@ class Decisions(HTMLParser):
             if self.stack[i][0] == tag:
                 if self.capture and self.capture[1] >= i:
                     self.capture = None
+                if self.option_name is not None and self.option_name >= i:
+                    self.option_name = None
+                if self.option is not None and self.option['depth'] >= i:
+                    self.option = None
+                self.options_at = [d for d in self.options_at if d < i]
                 del self.stack[i:]
                 return
 
     def handle_data(self, data):
         if self.capture:
             self.found[self.capture[0]]['title'] += data
+        if self.option_name is not None:
+            self.option['name'] = ' '.join((self.option['name'] + ' ' + data).split())
         owner = self.owner()
         if owner is not None and not any(tag == 'figure' for tag, _, _, _ in self.stack):
-            self.found[owner]['words'] += len(data.split())
+            if self.option is not None:
+                self.option['words'] += len(data.split())
+            elif not self.options_at:
+                self.found[owner]['words'] += len(data.split())
 
     def decisions(self):
-        return [{**found, 'title': ' '.join(found['title'].split())} for found in self.found]
+        return [{**found, 'title': ' '.join(found['title'].split()),
+                 'options': [{k: o[k] for k in ('name', 'words', 'rec')} for o in found['options']]}
+                for found in self.found]
+
+
+def choice_problems(decisions):
+    """What would stop a reader's pick on a choice from being recorded or read back, one line each."""
+    out = []
+    for d in decisions:
+        if not d['choice']:
+            continue
+        names = [o['name'] for o in d['options']]
+        if len(names) < 2:
+            out.append(f"{d['anchor']}: a choice needs at least two .option cards inside its .options, found {len(names)}")
+        if any(not n for n in names):
+            out.append(f"{d['anchor']}: every option needs a name, an h4 or data-option; a pick is recorded by that name")
+        dup = sorted({n for n in names if n and names.count(n) > 1})
+        if dup:
+            out.append(f"{d['anchor']}: two options share the name {', '.join(dup)}; a pick on one would light both")
+        out += [f"{d['anchor']}: option {o['name'] or '(unnamed)'} has {o['words']} words, over {OPTION_WORDS}; link to a section for the rest"
+                for o in d['options'] if o['words'] > OPTION_WORDS]
+    return out
+
+
+def last_pick(entries):
+    """The option named by the last "Picked: …" note on a choice, and when it was made; None when nothing was picked."""
+    for n in reversed(entries or []):
+        m = PICK.match(str(n.get('text') or '').strip())
+        if m:
+            return m[1], n.get('ts')
+    return None
 
 
 def unanchored_decisions(text):
@@ -427,6 +483,9 @@ def check(path):
         if long:
             raise Refusal(f'decisions over {DECISION_WORDS} words: ' + '; '.join(f"{d['anchor']} ({d['words']})" for d in long) +
                           '. Keep the question and the recommendation on the card, move the reasoning to a section, and link to it')
+        problems = choice_problems(Decisions(region).decisions())
+        if problems:
+            raise Refusal('choices a reader could not pick from cleanly: ' + '; '.join(problems))
     for parent in meta.get('derives_from') or []:
         if not (path.parent / parent).is_file():
             raise Refusal(f'derives_from names {parent}, which is not there; fix the path or drop it')
@@ -1609,6 +1668,11 @@ def standing(path, seen=None, depth=0, ledger=None):
             overturned.append({'anchor': anchor, 'title': title, 'note': (call.get('verdict') or {}).get('note')})
         elif status == 'superseded' or (status in ('open', 'asked') and anchor not in concurs):
             continue  # open and asked calls have their own lists in the read-out, at every depth
+        elif d.get('choice') and last_pick(saved.get(anchor)):
+            # A choice is answered by the option the reader picked, which notes.js keeps as a note on it.
+            option, at = last_pick(saved.get(anchor))
+            entry = {'anchor': anchor, 'title': f'{title} → picked: {option}', 'at': at}
+            (approved if current(at) else restamp).append(entry)
         elif anchor in concurs and current(concurs[anchor]):
             approved.append({'anchor': anchor, 'title': title, 'at': concurs[anchor]})
         elif anchor in concurs:
