@@ -323,9 +323,11 @@ try {
       result.reviewOriginalSaveReopen = true;
     }
     // Decisions as well as headings and figures: a grill that cannot carry a note has failed at its one job.
-    const targets = await evaluate("[...document.querySelectorAll('h2,figure,.grill .ask,.grill-q,.grill .q:not(.ask .q)')].map(e=>({id:e.id,target:e.dataset.nid,button:!!e.querySelector(':scope > .note-btn'),concur:e.matches('.ask,.grill-q,.grill .q')?e.classList.contains('concurrable'):null}))");
+    const targets = await evaluate("[...document.querySelectorAll('h2,figure,.grill .ask,.grill-q,.grill .q:not(.ask .q)')].map(e=>({id:e.id,target:e.dataset.nid,button:!!e.querySelector(':scope > .note-btn'),concur:e.matches('.choice')?null:e.matches('.ask,.grill-q,.grill .q')?e.classList.contains('concurrable'):null,choice:e.matches('.choice')?{stamp:!!e.querySelector('.concur-zone'),cards:e.querySelectorAll('.options[role=radiogroup] > .option[role=radio][tabindex=\"0\"]').length}:null}))");
     assert.ok(targets.length > 0);
-    for (const t of targets) { assert.equal(t.id, t.target); assert.equal(t.button, true); if (t.concur !== null) assert.equal(t.concur, true, t.id + ' takes no CONCUR'); }
+    for (const t of targets) { assert.equal(t.id, t.target); assert.equal(t.button, true); if (t.concur !== null) assert.equal(t.concur, true, t.id + ' takes no CONCUR');
+      // A choice is answered by picking one of its cards, which take the keyboard; it takes no stamp.
+      if (t.choice) { assert.equal(t.choice.stamp, false, t.id + ' is a choice and takes no CONCUR'); assert.ok(t.choice.cards >= 2, t.id + ' has pickable option cards'); } }
     assert.equal(await evaluate("!!document.querySelector('h1.notable, .opening.notable, .lede.notable')"), true, 'the title and first line take a note');
     const sheet = await evaluate(`(()=>{const o=document.querySelector('[data-dlg]');if(!o)return null;o.click();const d=document.getElementById(o.dataset.dlg);const opened=d.open;d.querySelector('[data-close]').click();return [opened,d.open];})()`);
     if (sheet) assert.deepEqual(sheet, [true, false], 'a dialog opens from its button and closes again');

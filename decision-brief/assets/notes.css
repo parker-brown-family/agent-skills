@@ -227,12 +227,13 @@ dialog#d-export { max-width: 780px; }
 .choice.has-pick .option:not(.picked):hover { opacity: .85; }
 
 .choice .stats {
-  list-style: none; margin: 4px 0 0; padding: 10px 0 0; display: grid; gap: 7px;
-  border-top: 1px solid var(--line);
+  list-style: none; margin: 4px 0 0; padding: 10px 0 0; display: grid; gap: 7px 10px;
+  grid-template-columns: auto 1fr auto; border-top: 1px solid var(--line);
 }
+/* One set of columns for every row, so the bars start and end together and compare. */
 .choice .stats li {
-  display: grid; grid-template-columns: minmax(5.5em, auto) 1fr minmax(3.5em, auto);
-  align-items: center; gap: 10px; margin: 0; padding: 0;
+  display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
+  align-items: center; margin: 0; padding: 0;
   font: 11.5px/1.3 var(--mono); color: var(--dim);
 }
 .choice .stats li::before {
