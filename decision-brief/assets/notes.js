@@ -91,7 +91,8 @@
   /* Concurs: { anchor: 'YYYY-MM-DD HH:MM' }, under their own key and island. */
   var CKEY = 'concurs:' + FILE;
   var SKEY = 'notes-sync:' + FILE;
-  var CONCUR_SEL = window.CONCUR_TARGETS || '.grill .q:not(.ask .q), .grill-q, .ask';
+  /* A .choice is a decision with options: its picked card is its answer, so it takes no stamp. */
+  var CONCUR_SEL = window.CONCUR_TARGETS || '.grill .q:not(.ask .q):not(.choice), .grill-q:not(.choice), .ask:not(.choice)';
   var WORD = String(window.CONCUR_WORD || 'concur').toLowerCase();
   var WORDS = WORD === 'concur' ? 'concurs' : WORD;
   var WORD_DONE = WORD === 'concur' ? 'Concurred' : WORD.charAt(0).toUpperCase() + WORD.slice(1);
@@ -482,15 +483,19 @@
     save(); render(); badges();
   }
 
+  /* A deleted note stays deleted in this browser, even when an island still carries it. */
+  function forget(nid, n) {
+    if (!ROOT) return;
+    var g = stored(GONE) || {}, ids = Array.isArray(g.ids) ? g.ids : [];
+    ids.push(noteId(nid, n));
+    try { localStorage.setItem(GONE, JSON.stringify({ ids: ids })); } catch (e) {}
+  }
+
   function del(i) {
-    if (ROOT) {
-      var g = stored(GONE) || {}, ids = Array.isArray(g.ids) ? g.ids : [];
-      ids.push(noteId(active, N[active][i]));
-      try { localStorage.setItem(GONE, JSON.stringify({ ids: ids })); } catch (e) {}
-    }
+    forget(active, N[active][i]);
     N[active].splice(i, 1);
     if (!N[active].length) delete N[active];
-    save(); render(); badges();
+    save(); render(); badges(); showAllPicks();
   }
 
   /* ---- the map: anchored, compact, prompt-ready ---- */
@@ -616,6 +621,189 @@
     return last;
   }
 
+  /* ---- choices: a decision whose options are cards the reader picks between ----
+     Parker, 2026-12-10, on a brief whose three choices were a bullet list with the
+     recommendation in italics: "CHOICES section needs to act like the concur section ...
+     big cards with info, then some stats ... recommended choices get a phosphor glow.
+     SELECTING a choice adds selection to ANNOTATION".
+
+     So a pick IS a note on the decision, "Picked: <option>", and nothing else. It travels
+     every path a note already travels (this browser, the islands, the review server,
+     Terminal Delight, the copied map), and each card reads its lit state back from the
+     notes, so a pick typed by hand as a note lights its card too. One pick per decision:
+     picking another card replaces the pick, and picking the lit card again takes it back.
+
+       <div class="ask choice" id="q-line" data-brief-anchor="q-line">
+         <h3>The question</h3>
+         <div class="options">
+           <div class="option" data-rec> <h4>Option name</h4> <p>…</p>
+             <ul class="stats"><li style="--v:.9"><span>Cost</span><b>$0</b></li></ul>
+           </div> …
+         </div>
+       </div>
+
+     An option's name is data-option if it has one, else its h4. */
+  var PICK = /^Picked: (.+?)(?: \(recommended\))?$/;
+  var CHOICE_SEL = window.CHOICE_TARGETS || '.choice';
+  function optionName(o) {
+    var h = o.querySelector('h4');
+    return o.dataset.option || (h ? h.textContent : '').replace(/\s+/g, ' ').trim();
+  }
+  function pickedIn(nid) {
+    var list = N[nid] || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var m = PICK.exec(String(list[i].text || '').trim());
+      if (m) return m[1];
+    }
+    return null;
+  }
+  function showPicks(el) {
+    var got = pickedIn(el.dataset.nid), lit = false;
+    Array.prototype.forEach.call(el.querySelectorAll('.option'), function (o) {
+      var on = got !== null && optionName(o) === got;
+      o.classList.toggle('picked', on);
+      o.setAttribute('aria-checked', on ? 'true' : 'false');
+      lit = lit || on;
+    });
+    el.classList.toggle('has-pick', lit);
+    Array.prototype.forEach.call(document.querySelectorAll('nav.sections a[href="#' + el.dataset.nid + '"]' +
+      (el.id && el.id !== el.dataset.nid ? ', nav.sections a[href="#' + el.id + '"]' : '')),
+      function (a) { a.classList.toggle('has-concur', lit); });
+  }
+  function showAllPicks() {
+    Array.prototype.forEach.call(document.querySelectorAll(CHOICE_SEL), function (el) {
+      if (el.dataset.nid) showPicks(el);
+    });
+  }
+  function pick(el, o) {
+    var nid = el.dataset.nid, name = optionName(o), was = pickedIn(nid);
+    var list = N[nid] || [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (PICK.test(String(list[i].text || '').trim())) { forget(nid, list[i]); list.splice(i, 1); }
+    }
+    var rec = o.hasAttribute('data-rec');
+    if (was !== name) list.push({ text: 'Picked: ' + name + (rec ? ' (recommended)' : ''), title: el.dataset.ntitle, ts: stamp() });
+    if (list.length) N[nid] = list; else delete N[nid];
+    save(); badges(); showPicks(el);
+    if (was !== name) glitch(o);
+    if (active === nid && document.getElementById('d-note') && document.getElementById('d-note').open) render();
+    toast(was === name ? 'Pick taken back: ' + name : 'Picked: ' + name + ' · added to your notes on this decision');
+  }
+  /* ---- a picked card glitches like the CUDA tube ----
+     Parker, 2026-12-10, from a workshop of four glitches lifted from the CUDA CRT's
+     tube_disturb (~/Work/cuda-crt/tube_map.h): "sync jitter and wiggley text as is + degauss
+     wobble but with 50% of the 'jelly' look all together as one", then "Love it - go!".
+     The three start together when a card is picked and again every 4 to 15 seconds while it
+     stays picked, never while the tab is hidden, and never under reduced motion. Each touches
+     only the picked card, through transforms and filters, so nothing beside it moves. */
+  var JELLY = 0.5, FX_EVERY = [4, 15], fxMade = 0, fxDefs = null;
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  /* Noise that varies only down the card, so each row of pixels shifts sideways on its own. */
+  function sideways(fy) {
+    if (!fxDefs) {
+      fxDefs = document.createElementNS(SVGNS, 'svg');
+      fxDefs.id = 'pick-fx-defs';
+      fxDefs.setAttribute('aria-hidden', 'true'); fxDefs.setAttribute('focusable', 'false');
+      fxDefs.setAttribute('data-reader-ui', '');
+      fxDefs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      document.body.appendChild(fxDefs);
+    }
+    var id = 'pick-fx-' + (++fxMade), f = document.createElementNS(SVGNS, 'filter');
+    f.setAttribute('id', id); f.setAttribute('x', '-6%'); f.setAttribute('width', '112%');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    f.innerHTML = '<feTurbulence type="fractalNoise" baseFrequency="0 ' + fy + '" numOctaves="1" seed="1"/>' +
+      '<feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 .5  0 0 0 0 0  0 0 0 0 1"/>' +
+      '<feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/>';
+    fxDefs.appendChild(f);
+    return { url: 'url(#' + id + ')', turb: f.firstChild, disp: f.lastChild, done: function () { f.remove(); } };
+  }
+  function fxRun(ms, step, done) {
+    var t0 = performance.now();
+    (function tick(now) {
+      var k = (now - t0) / ms;
+      if (k >= 1) { done(); return; }
+      step(Math.max(0, k)); requestAnimationFrame(tick);
+    })(t0);
+  }
+  /* Sync jitter: the card hops a few pixels with its colours split, for a third of a second. */
+  function jitter(card, done) {
+    card.classList.add('fx-split');
+    fxRun(320, function () {
+      card.style.translate = Math.round(Math.random() * 6 - 3) + 'px ' + Math.round(Math.random() * 4 - 2) + 'px';
+    }, function () { card.style.translate = ''; card.classList.remove('fx-split'); done(); });
+  }
+  /* Wiggly text: each line of the card's words slips sideways by its own amount. */
+  function wiggle(card, done) {
+    var tear = sideways(0.6), frame = 0;
+    var parts = Array.prototype.filter.call(card.children, function (e) { return /^(H4|P|UL)$/.test(e.tagName); });
+    card.classList.add('fx-split');
+    parts.forEach(function (e) { e.style.filter = tear.url; });
+    fxRun(420, function (k) {
+      tear.turb.setAttribute('seed', String(++frame));
+      tear.disp.setAttribute('scale', String(22 * Math.sin(Math.PI * k) + 6));
+    }, function () { parts.forEach(function (e) { e.style.filter = ''; }); card.classList.remove('fx-split'); tear.done(); done(); });
+  }
+  /* Degauss wobble: a wave bends the card and swings its colour, dying away over a second.
+     JELLY scales the bend only. The card's own filter transition would swallow a url() filter. */
+  function degauss(card, done) {
+    var wave = sideways(0.016);
+    card.style.transition = 'none';
+    fxRun(950, function (k) {
+      var amp = Math.exp(-3.2 * k);
+      wave.turb.setAttribute('seed', String(1 + Math.floor(k * 3)));
+      wave.disp.setAttribute('scale', String(220 * JELLY * amp * Math.cos(15 * k)));
+      card.style.filter = wave.url + ' saturate(' + (1 + 3 * amp).toFixed(2) + ') hue-rotate(' +
+        (140 * amp * Math.sin(11 * k)).toFixed(1) + 'deg) brightness(' + (1 + 0.35 * amp).toFixed(2) + ')';
+    }, function () { card.style.filter = ''; card.style.transition = ''; wave.done(); done(); });
+  }
+  function glitch(card) {
+    if (reduceMotion || card.__glitching || !card.isConnected) return;
+    card.__glitching = true;
+    var left = 3;
+    function one() { if (--left === 0) card.__glitching = false; }
+    jitter(card, one); wiggle(card, one); degauss(card, one);
+  }
+  function glitchLater(el) {
+    if (reduceMotion) return;
+    setTimeout(function () {
+      var card = el.isConnected && !document.hidden && el.querySelector('.options > .option.picked');
+      if (card) glitch(card);
+      glitchLater(el);
+    }, (FX_EVERY[0] + Math.random() * (FX_EVERY[1] - FX_EVERY[0])) * 1000);
+  }
+
+  function choiceZones() {
+    Array.prototype.forEach.call(document.querySelectorAll(CHOICE_SEL), function (el) {
+      if (!el.dataset.nid || el.closest('#d-note, #d-export, .notebar')) return;
+      var group = el.querySelector('.options');
+      if (!group || group.hasAttribute('data-picks')) return;
+      group.setAttribute('data-picks', '');
+      group.setAttribute('role', 'radiogroup');
+      group.setAttribute('aria-label', el.dataset.ntitle);
+      Array.prototype.forEach.call(group.querySelectorAll('.option'), function (o) {
+        o.setAttribute('role', 'radio');
+        o.tabIndex = 0;
+        if (o.hasAttribute('data-rec') && !o.querySelector(':scope > .rec-pill')) {
+          var pill = document.createElement('span');
+          pill.className = 'rec-pill';
+          pill.setAttribute('data-reader-ui', '');
+          pill.textContent = '\u2605 recommended';
+          o.insertBefore(pill, o.firstChild);
+        }
+        o.addEventListener('click', function (ev) {
+          if (ev.target.closest('a, button, summary, input, textarea, [data-dlg]')) return;
+          pick(el, o);
+        });
+        o.addEventListener('keydown', function (ev) {
+          if (ev.target !== o || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+          ev.preventDefault(); pick(el, o);
+        });
+      });
+      showPicks(el);
+      glitchLater(el);
+    });
+  }
+
   function snapshotNotes() {
     var rev = new Date().toISOString();
     var doc = document.documentElement.cloneNode(true);
@@ -629,8 +817,26 @@
     /* Concur UI is rebuilt on load, so strip it; the answers go into their own island,
        created here, where the reference writer puts it, if the brief predates it and
        there is something to put in it. */
-    Array.prototype.forEach.call(doc.querySelectorAll('.concur-zone, #concur-defs, #concur-cnt'),
+    Array.prototype.forEach.call(doc.querySelectorAll('.concur-zone, #concur-defs, #concur-cnt, .rec-pill'),
       function (n) { n.remove(); });
+    /* Picks are notes, already in the island; their cards are rebuilt on load. */
+    Array.prototype.forEach.call(doc.querySelectorAll('.options[data-picks]'), function (g) {
+      g.removeAttribute('data-picks'); g.removeAttribute('role'); g.removeAttribute('aria-label');
+      Array.prototype.forEach.call(g.querySelectorAll('.option'), function (o) {
+        ['role', 'tabindex', 'aria-checked'].forEach(function (a) { o.removeAttribute(a); });
+        o.classList.remove('picked');
+      });
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll('.has-pick'), function (n) { n.classList.remove('has-pick'); });
+    /* A glitch caught mid-flight leaves nothing in a saved copy. */
+    var defs = doc.querySelector('#pick-fx-defs');
+    if (defs) defs.remove();
+    Array.prototype.forEach.call(doc.querySelectorAll('.options .option, .options .option > *'), function (n) {
+      n.classList.remove('fx-split');
+      ['translate', 'filter', 'transition'].forEach(function (k) { n.style.removeProperty(k); });
+      if (n.getAttribute('style') === '') n.removeAttribute('style');
+      if (!n.classList.length && n.hasAttribute('class')) n.removeAttribute('class');
+    });
     Array.prototype.forEach.call(doc.querySelectorAll('.concurrable'), function (n) {
       n.classList.remove('concurrable', 'has-concur', 'concur-jolt');
     });
@@ -664,7 +870,7 @@
 
   function clearNotes() {
     if (!confirm('Delete every note in this brief?')) return;
-    N = {}; save(); badges();
+    N = {}; save(); badges(); showAllPicks();
   }
 
   // The local review adapter diffs exact entries; it never sends replacement note maps.
@@ -712,6 +918,7 @@
     });
     tag();
     concurZones();
+    choiceZones();
     badges();
   }
 
