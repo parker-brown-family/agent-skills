@@ -206,6 +206,18 @@ dialog#d-export { max-width: 780px; }
     0 0 26px -2px color-mix(in srgb, var(--acc) 55%, transparent),
     inset 0 0 28px color-mix(in srgb, var(--acc) 16%, transparent), inset 0 1px 0 #ffffff26;
 }
+/* The glow breathes: a slow rise and fall in a layer of its own, so only light changes and
+   nothing moves. Parker picked "Slow breathe" over "Steady" on 2026-12-10, adding "I am a
+   glutton for zany effects here". */
+.choice .option[data-rec]::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 38px 4px color-mix(in srgb, var(--acc) 70%, transparent),
+    inset 0 0 34px color-mix(in srgb, var(--acc) 26%, transparent);
+  opacity: .25; animation: choice-breathe 3s ease-in-out infinite;
+}
+@keyframes choice-breathe { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.choice.has-pick .option[data-rec]:not(.picked)::before { animation: none; opacity: 0; }
+.choice .option.picked[data-rec]::before { animation: none; opacity: 0; }
 .rec-pill, .choice .option.picked::after {
   position: absolute; top: -11px; right: 16px; padding: 3px 10px; border-radius: 999px;
   font: 700 10px/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap;
@@ -252,7 +264,7 @@ dialog#d-export { max-width: 780px; }
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--dim) 34%, transparent) 0 4px, transparent 4px 8px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .choice .option { animation: none !important; transition: none !important; }
+  .choice .option, .choice .option::before { animation: none !important; transition: none !important; }
 }
 
 /* Copy map's confirmation: it says the map is on the clipboard, then gets out of the way. */
