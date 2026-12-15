@@ -2,7 +2,7 @@
 
 Run: python3 -m unittest discover fancy-pants-brief/tests
 """
-import importlib.machinery, importlib.util, shutil, subprocess, sys, tempfile, unittest
+import importlib.machinery, importlib.util, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 TOOL = Path(__file__).resolve().parent.parent / 'scripts' / 'fancy-pants'
@@ -134,7 +134,10 @@ class Gate(unittest.TestCase):
 @unittest.skipUnless(shutil.which('vips'), 'needs vips for brief-wall')
 class Builders(unittest.TestCase):
     def run_tool(self, *args):
-        return subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True)
+        # A record of its own, so a test page never uses up a real wallpaper's turn.
+        with tempfile.TemporaryDirectory() as state:
+            env = {**os.environ, 'BRIEF_WALL_STATE': str(Path(state) / 'used.txt')}
+            return subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, env=env)
 
     def test_new_builds_a_commentable_brief_that_passes_the_static_gate(self):
         with tempfile.TemporaryDirectory() as tmp:

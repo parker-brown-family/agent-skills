@@ -1,10 +1,11 @@
-"""brief-wall's rolodex: what is in the draw, how a theme that is not installed is fetched,
-and how the cache stays under its cap. A local git repository stands in for GitHub, so
+"""brief-wall's rolodex: which wallpaper comes next, how it is recorded as used, how it is
+fetched, and how the cache stays under its cap. A local git repository stands in for GitHub, so
 nothing here needs the network or vips.
 
     python3 -m unittest discover -s decision-brief/tests -p 'test_brief_wall.py'
 """
-import importlib.machinery, importlib.util, os, random, subprocess, tempfile, unittest
+import contextlib, importlib.machinery, importlib.util, io, os, subprocess, sys, tempfile, unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -38,78 +39,128 @@ def make_repo(root, sub='', wallpapers=('one.png', 'two words.png', 'three.jpg')
     return 'file://' + str(repo)
 
 
-def make_installed(root, name, n=2):
-    d = Path(root) / 'themes' / name
-    (d / 'backgrounds').mkdir(parents=True)
-    (d / 'colors.toml').write_text(COLORS)
-    for i in range(n):
-        (d / 'backgrounds' / f'{i}.png').write_bytes(b'x')
-    return bw.themes([str(Path(root) / 'themes')])
+def entry(theme, url, name, root=''):
+    return {'theme': theme, 'url': url, 'path': f'{root}backgrounds/{name}', 'key': f'{theme}/{name}'}
 
 
 class RolodexTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.old_cache = bw.CACHE
-        bw.CACHE = str(self.root / 'cache')
+        for name, value in {'CACHE': str(self.root / 'cache'), 'STATE': str(self.root / 'state' / 'used.txt'),
+                            'ROLODEX': str(self.root / 'rolodex.txt'), 'THEME_ROOTS': []}.items():
+            patch = mock.patch.object(bw, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(self.tmp.cleanup)
 
-    def tearDown(self):
-        bw.CACHE = self.old_cache
-        self.tmp.cleanup()
+    def build(self, *args):
+        """What brief-wall picks when run with these arguments. No vips: the picture is not encoded."""
+        with mock.patch.object(sys, 'argv', ['brief-wall', *args]), \
+                mock.patch.object(bw, 'encode', return_value=(b'x', 40.0, 30.0)), \
+                contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+            bw.main()
+        self.err = err.getvalue()
+        return out.getvalue()
 
-    def test_the_file_is_the_draw_and_a_hash_takes_a_theme_out(self):
-        f = self.root / 'rolodex.txt'
-        f.write_text('# header\n'
-                     'ours        -                         # installed only\n'
-                     'giants      dhh/omarchy-giants-theme  # 135 stars\n'
-                     '# nord      -\n'
-                     'mono        https://example.org/x.git themes/mono\n')
-        pool = bw.rolodex(str(f))
-        self.assertEqual(sorted(pool), ['giants', 'mono', 'ours'])
-        self.assertEqual(pool['ours'], (None, ''))
-        self.assertEqual(pool['giants'], ('https://github.com/dhh/omarchy-giants-theme.git', ''))
-        self.assertEqual(pool['mono'], ('https://example.org/x.git', 'themes/mono'))
+    def picked(self, *args):
+        return self.build(*args).split(' · ')[2].split('"')[0]
+
+    def write(self, *lines):
+        Path(bw.ROLODEX).write_text('\n'.join(lines) + '\n')
+
+    def test_a_line_is_one_wallpaper_and_a_hash_takes_it_out(self):
+        self.write('# header', 'giants  dhh/omarchy-giants-theme  backgrounds/a.png   # a note',
+                   '# nord   x/y  backgrounds/n.png', 'mono    https://example.org/x.git  themes/mono/backgrounds/two words#1.png')
+        giants, mono = bw.rolodex()
+        self.assertEqual(giants, {'theme': 'giants', 'url': 'https://github.com/dhh/omarchy-giants-theme.git',
+                                  'path': 'backgrounds/a.png', 'key': 'giants/a.png'})
+        self.assertEqual(mono['path'], 'themes/mono/backgrounds/two words#1.png')
         self.assertIsNone(bw.rolodex(str(self.root / 'absent.txt')))  # no file: no rolodex, not an empty one
+        self.write('giants  dhh/omarchy-giants-theme')
+        with self.assertRaises(SystemExit):
+            bw.rolodex()
 
-    def test_an_installed_theme_left_off_the_rolodex_is_never_drawn(self):
-        make_installed(self.root, 'stock')
-        installed = make_installed(self.root, 'ours')
-        picks = {bw.draw(random.Random(s), {'ours': (None, '')}, installed)[0]['name'] for s in range(40)}
-        self.assertEqual(picks, {'ours'})
+    def test_every_wallpaper_is_used_once_before_any_is_used_twice(self):
+        url = make_repo(self.root)
+        self.write(f'mono {url} backgrounds/three.jpg', f'mono {url} backgrounds/one.png', f'mono {url} backgrounds/two words.png')
+        lap = ['three.jpg', 'one.png', 'two words.png']
+        self.assertEqual([self.picked() for _ in range(7)], lap + lap + lap[:1])
 
-    def test_a_fetch_brings_colours_the_list_and_one_wallpaper_only(self):
+    def test_a_line_added_later_comes_up_before_anything_is_used_again(self):
+        url = make_repo(self.root)
+        self.write(f'mono {url} backgrounds/one.png')
+        self.assertEqual([self.picked(), self.picked()], ['one.png', 'one.png'])
+        self.write(f'mono {url} backgrounds/one.png', f'mono {url} backgrounds/three.jpg')
+        self.assertEqual([self.picked(), self.picked()], ['three.jpg', 'one.png'])
+
+    def test_looking_and_seeded_picks_use_nothing_up(self):
+        url = make_repo(self.root)
+        self.write(f'mono {url} backgrounds/one.png', f'mono {url} backgrounds/three.jpg')
+        self.build('--json')
+        self.assertIn('next > not used', self.build('--list'))
+        self.assertEqual(len({self.picked('--seed', '7') for _ in range(4)}), 1)
+        self.assertEqual(bw.read_used(), {})
+        self.assertEqual(self.picked(), 'one.png')
+
+    def test_naming_a_theme_takes_its_next_wallpaper_and_records_it(self):
+        url = make_repo(self.root)
+        self.write(f'a {url} backgrounds/one.png', f'b {url} backgrounds/three.jpg', f'b {url} backgrounds/one.png')
+        self.assertEqual([self.picked('--theme', 'b'), self.picked('--theme', 'b')], ['three.jpg', 'one.png'])
+        self.assertEqual(list(bw.read_used()), ['b/three.jpg', 'b/one.png'])
+        self.build()
+        self.assertEqual(list(bw.read_used())[-1], 'a/one.png')
+
+    def test_a_line_out_of_reach_is_passed_over_and_stays_unused(self):
+        url = make_repo(self.root)
+        self.write('gone file:///nowhere/at/all backgrounds/x.png', f'mono {url} backgrounds/renamed.png', f'mono {url} backgrounds/one.png')
+        self.assertEqual([self.picked(), self.picked()], ['one.png', 'one.png'])
+        self.assertIn('gone/x.png: could not fetch it', self.err)
+        self.assertIn('mono/renamed.png: could not fetch it', self.err)
+        self.assertEqual(list(bw.read_used()), ['mono/one.png'])
+
+    def test_builds_running_at_once_never_take_the_same_line(self):
+        url = make_repo(self.root)
+        names = ['one.png', 'two words.png', 'three.jpg']
+        self.write(*(f'{t} {url} backgrounds/{n}' for t in 'ab' for n in names))
+        code = ("import importlib.machinery,importlib.util,sys\n"
+                "l=importlib.machinery.SourceFileLoader('bw',sys.argv[1]);s=importlib.util.spec_from_loader('bw',l)\n"
+                "bw=importlib.util.module_from_spec(s);l.exec_module(bw);bw.encode=lambda *a:(b'x',40.0,30.0)\n"
+                "sys.argv=['brief-wall'];bw.main()")
+        env = {**os.environ, 'BRIEF_WALL_STATE': bw.STATE, 'BRIEF_WALL_CACHE': bw.CACHE, 'BRIEF_WALL_ROLODEX': bw.ROLODEX}
+        runs = [subprocess.Popen([sys.executable, '-c', code, str(SCRIPT)], env=env, stdout=subprocess.PIPE, text=True) for _ in range(6)]
+        labels = [r.communicate()[0].split('--wall-label: "')[1].split('"')[0] for r in runs]
+        self.assertEqual(len(set(labels)), 6, labels)
+
+    def test_a_record_that_cannot_be_written_still_gives_a_wallpaper(self):
+        url = make_repo(self.root)
+        self.write(f'mono {url} backgrounds/one.png')
+        (self.root / 'state').write_text('a file where the folder should be')
+        self.assertEqual(self.picked(), 'one.png')
+        self.assertIn('cannot keep the record', self.err)
+
+    def test_a_fetch_brings_the_colours_and_one_wallpaper_only(self):
         url = make_repo(self.root, sub='themes/mono')
-        image = bw.fetch('mono', url, 'themes/mono', random.Random(3))
+        bw.fetch(entry('mono', url, 'two words.png', 'themes/mono/'))
         d = Path(bw.CACHE) / 'mono'
         self.assertEqual((d / 'colors.toml').read_text(), COLORS)
-        self.assertEqual(sorted((d / 'wallpapers.txt').read_text().splitlines()),
-                         ['one.png', 'three.jpg', 'two words.png'])  # a name with a space survives
-        self.assertEqual([p.name for p in (d / 'backgrounds').iterdir()], [Path(image).name])
+        self.assertEqual([p.name for p in (d / 'backgrounds').iterdir()], ['two words.png'])
 
-    def test_a_cached_wallpaper_is_served_when_the_repository_is_gone(self):
+    def test_offline_only_wallpapers_already_here_are_considered(self):
         url = make_repo(self.root)
-        first = bw.fetch('mono', url, '', random.Random(0))
-        for s in range(20):  # every later pick either hits the cache or falls back to it
-            self.assertEqual(bw.fetch('mono', 'file:///nowhere/at/all', '', random.Random(s)), first)
-
-    def test_an_unreachable_theme_is_skipped_and_the_draw_moves_on(self):
-        url = make_repo(self.root)
-        pool = {'gone': ('file:///nowhere/at/all', ''), 'mono': (url, '')}
-        warned = []
-        for s in range(6):
-            theme, image = bw.draw(random.Random(s), pool, {}, warn=warned.append)
-            self.assertEqual(theme['name'], 'mono')
-            self.assertTrue(os.path.isfile(image))
-
-    def test_nothing_reachable_falls_back_to_an_installed_theme_and_says_so(self):
-        installed = make_installed(self.root, 'stock')
-        warned = []
-        theme, _ = bw.draw(random.Random(1), {'gone': ('file:///nowhere/at/all', '')}, installed, warn=warned.append)
-        self.assertEqual(theme['name'], 'stock')
-        self.assertTrue(any('installed theme' in w for w in warned))
-        with self.assertRaises(bw.Unavailable):
-            bw.draw(random.Random(1), {'gone': ('file:///nowhere/at/all', '')}, {}, warn=lambda m: None)
+        here = entry('mono', url, 'one.png')
+        bw.fetch(here)
+        down = bw.Unavailable('could not resolve host', offline=True)
+        real, asked = bw.fetch, []
+        def fetch(e):
+            asked.append(e['key'])
+            if e is not here:
+                raise down
+            return real(e)
+        with mock.patch.object(bw, 'fetch', fetch):
+            got, _, _ = bw.draw([entry('x', url, 'a.png'), entry('y', url, 'b.png'), here], warn=lambda m: None)
+        self.assertIs(got, here)
+        self.assertEqual(asked, ['x/a.png', 'mono/one.png'])  # y was never waited for
 
     def test_the_cache_drops_the_wallpaper_used_longest_ago_and_never_the_one_in_hand(self):
         d = Path(bw.CACHE) / 'mono'
@@ -128,14 +179,19 @@ class RolodexTest(unittest.TestCase):
         self.assertTrue(files[0].exists())   # used most recently
         self.assertFalse(files[2].exists())  # the oldest the cap could spare
 
-    def test_the_shipped_rolodex_parses_and_names_each_theme_once(self):
-        f = HERE.parent / 'theme-rolodex.txt'
-        names = [l.split('#', 1)[0].split()[0] for l in f.read_text().splitlines() if l.split('#', 1)[0].split()]
-        self.assertEqual(len(names), len(set(names)))
-        pool = bw.rolodex(str(f))
-        self.assertGreater(len(pool), 20)
-        for name, (url, _) in pool.items():
-            self.assertTrue(url is None or url.startswith(('https://', 'git@')), name)
+    def test_the_shipped_rolodex_is_a_spread_out_list_of_at_most_four_wallpapers_a_theme(self):
+        entries = bw.rolodex(str(HERE.parent / 'theme-rolodex.txt'))
+        keys = [e['key'] for e in entries]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertGreater(len(keys), 20)
+        where = {}
+        for i, e in enumerate(entries):
+            self.assertTrue(e['url'].startswith(('https://', 'git@')) and e['path'].lower().endswith(bw.IMAGE_EXT), e)
+            where.setdefault(e['theme'], []).append(i)
+        for theme, at in where.items():
+            self.assertLessEqual(len(at), 4, theme)
+            gaps = [(b - a) % len(entries) for a, b in zip(at, at[1:] + at[:1])] if len(at) > 1 else [99]
+            self.assertGreater(min(gaps), 5, theme)  # the same theme never comes up twice close together
 
     def test_the_block_names_the_theme_and_links_its_repository(self):
         self.assertEqual(bw.page_of('https://github.com/a/omarchy-b-theme.git'), 'https://github.com/a/omarchy-b-theme')
