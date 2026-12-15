@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, a picture pressed in a list grows into the top of the page it opens and Back shrinks it home, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, a card that opens its own page, a \"similar\" or \"more by\" row, a gallery or marketplace, a picture that \"grows into place\", a shared-element or hero transition, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, a picture pressed in a list grows into the top of the page it opens and Back shrinks it home, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and costs little memory and no visible wait because it is drawn in strips, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, a card that opens its own page, a \"similar\" or \"more by\" row, a gallery or marketplace, a picture that \"grows into place\", a shared-element or hero transition, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", a page that is \"slow\" or \"heavy\", \"uses too much memory\", \"make it faster\", web performance, keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -558,6 +558,72 @@ line what happened to it, a bar what it is made of, a cell why it has that value
 there. Lead with that answer in words, then the figures. Count repeats rather than listing raw values. The
 [`data-figures`](../data-figures/SKILL.md) skill has the full rule, a card builder, and the engine fitted to SVG marks.
 
+## 14. Speed and memory: what a page costs
+
+Most pages need none of this: plain HTML and CSS is already cheap. It is for a page that draws itself, such as an effect
+over a picture of the page (section 7), a canvas reader or a lens, and for a site whose switches feel heavy. *Specimen:* a
+personal site with a CRT glass over every page. Opening one long page took the tab's graphics memory to 3.9 to 4.6 GB for a
+moment, and a click took about three quarters of a second to finish. Drawn as below, with nothing about the look changed,
+the peak was 0.5 to 0.6 GB and the four pages tested finished 27 to 37% sooner (Chrome, one RTX 3080 laptop, eleven
+switches a page, old and new in turn).
+[`examples/page-in-strips.js`](examples/page-in-strips.js) is the whole technique in one file.
+
+**F1. Before you believe a saving, prove the effect is on.** One attempt cut graphics memory to almost nothing. The glass
+had failed, fallen back to the plain page without a word, and there was nothing left to pay for. Mark the live effect on
+the root element, have every measurement wait for the mark, and print the reason whenever the effect stands down. Measure
+old and new in turn, not one after the other: a laptop's load changes more in ten minutes than most fixes do.
+
+**F2. Draw a big picture in strips, through one small canvas.** A page 5,355 px tall drawn whole needs a canvas as big as
+its texture, and the browser holds further copies while it hands one to the other. Allocate the texture empty. Then draw the
+picture 256 rows at a time into one reused canvas, copy each strip in with `texSubImage2D`, and set the canvas's size to
+zero at the end, because a dropped canvas keeps its memory until it is collected. Draw each strip as the *whole* picture
+shifted behind a small window, not as a cropped piece, so there are no seams.
+
+**F3. What is on screen goes first, and is looked at again every frame.** Draw the strips in view in one step and go live on
+those; add the rest one a frame, nearest the reader first. The fault this hides: press End in the first second and the
+foot of the page is blank, because its strips were last in the queue. So each frame begins by drawing any strip now on
+screen, before it draws anything else.
+
+**F4. Carry only what the page uses, and prepare it once a visit.** The picture has to hold its own fonts. The stylesheet
+named eleven font files and this page used three, and all eleven rode in every picture. Embed only the faces whose `status` is
+`loaded` in `document.fonts`, and leave the others declared with an empty source: taken out altogether, one of them can
+change which face the browser picks for a heading. Keep the prepared sheet in `sessionStorage` under the sheets' addresses plus those faces. Two
+conditions: the addresses must change when the contents do (F8), and a preparation with a failed download is never kept, or
+one dropped request spoils the rest of the visit.
+
+**F5. Draw it right once, rather than early and then again.** Wait for `document.fonts.ready` before the first picture. A
+picture taken in the fallback font and corrected a moment later costs two pictures, and the reader watches the change.
+
+**F6. Do not ask the graphics card a question until you need the answer.** Asking makes the page stop until everything
+queued there is done. Asking whether a shader had compiled stopped one page for 200 ms: start it first, prepare the
+picture, and ask when there is something to draw (`KHR_parallel_shader_compile` lets it build meanwhile). Reading a
+single pixel back with `getImageData` waited 50 ms: make such a canvas 1 × 1 with `willReadFrequently: true`, which keeps
+it off the card.
+
+**F7. A frame that would look like the last one is not drawn.** Build a short key from what the frame depends on (position,
+size, which picture, what is hovered) and return when it has not changed. A still page should draw nothing.
+
+**F8. An address with the contents' hash in it, for scripts as well as styles.** The site above shipped a faster script and
+returning visitors went on running the old one, because a file served with no `Cache-Control` is kept for as long as the
+browser guesses. `effect.js?v=<hash>` settles it, and makes the copy kept in F4 safe.
+
+**F9. Fetch the next page when its link is pointed at.** `<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>`
+asks for it in the moment between pointing and pressing. Leave out addresses that do something when fetched, such as a
+sign-out link. Use `prefetch`, not `prerender`, when the page times itself or plays something: a prerendered page runs
+while hidden.
+
+**F10. Glass is cheap on a graphics card and dear without one.** `backdrop-filter: blur()` is worked out by the processor
+wherever the browser has no card: screenshot services, build servers, headless previews, some remote desktops. Two long
+glass pages photographed headless took a median of 800 ms each, and 463 ms with the blur removed; with the card on,
+removing it made no clear difference (372 and 396 ms; 12 to 16 loads each, on a busy laptop). So a page that will be photographed or run remotely either
+gets a card or does without the blur.
+
+Tried, and not worth trying again:
+- `createImageBitmap` on the SVG picture. Chrome treats one with a `foreignObject` as cross-origin, and WebGL refuses it.
+- Keeping the drawing canvas off the card (`willReadFrequently`). It used the least memory, and arrived up to 360 ms later.
+- A first picture of only the visible part. It saved 70 ms on one page of four, for a second code path.
+- Preloading the fonts. It held the scripts back by as much as it saved.
+
 ## Check before handing over
 
 Run checks headless (Playwright against a local preview), never on someone's live desktop: focus changes and key
@@ -641,6 +707,22 @@ tooltip opens, sits inside the window, does not cover its target, and closes on 
 1 on any failure. Checked against a site built this way (45 checks over five pages, exit 0) and a page with native titles
 (exit 1, both named). On a page that animates heavily in headless software rendering, raise `--wait`: there the fade-in
 took 1.5 s to finish.
+
+```bash
+node scripts/page-cost.mjs http://localhost:8799/page-in-strips.html --live 'html[data-effect=live]' --gpu
+```
+
+It opens a page that draws itself (section 14) and counts every 2D canvas and every upload to the card as the page makes
+them. The moment the effect is live it jumps to the foot of the page, stops the page's clock two frames later, and
+looks for places where the live page has something to see and the effect shows nothing. It looks again when the drawing
+has stopped, at the foot and the head. It exits 1 if more than two screenfuls of canvas were ever held, if one upload was
+bigger than that, if anything was missing, or if the effect never went live, and 2 if it could not tell. It also prints the longest
+stop and the frames drawn while nothing moved. Checked against the example (exit 0) and four broken copies: the
+page drawn whole, the strips on screen not looked at again, the queue never finished, and an effect that fell back to the plain page (each exits 1 on its own
+fault). Use `--gpu` for the canvas limit: software drawing stops at 8,192 px, so a long page comes out small and drawing it whole
+passes. It counts what the page asks for, which is the part you control. For what the card really held on an NVIDIA
+machine, read the browser's GPU process through NVML every few milliseconds. `nvidia-smi` at eight readings a second
+missed half of a peak.
 
 For a picture-of-the-page effect (section 7), **measure under real browser zoom, or you have measured nothing.**
 Headless Chromium shows neither the zoom drift nor the early line break, and `deviceScaleFactor` emulation and CSS `zoom`
