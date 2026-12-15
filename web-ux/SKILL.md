@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, a picture pressed in a list grows into the top of the page it opens and Back shrinks it home, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, a card that opens its own page, a \"similar\" or \"more by\" row, a gallery or marketplace, a picture that \"grows into place\", a shared-element or hero transition, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -133,6 +133,58 @@ instead of restarting.
 **M3. What changes slowly does so on purpose.** A background that fades up from black on every page load reads as a throb
 behind the text. Fade only when something new was chosen, and then slowly: about 4 s for a full-screen painting, eased in
 and out.
+
+### Choosing the next thing from inside a page
+
+Many pages end in a row of more things like the one being read: similar themes, more by this artist, the next film.
+Pressing one changes the page, and the reader should see which thing they chose become that page. The specimen is a theme
+page in Omarchy's marketplace (themes.omarchy.org). Parker, 2026-12-15: *"When we click a different theme in the similar
+themes or more by this author section, it pulls it, naturally fills, and then updates the bottom sections in a really
+pleasing way."* The numbers below were measured there, in a window 1,000 px wide.
+
+**M4. The picture pressed becomes the picture at the top of the page it opens.** Give the pressed card's picture and the
+opened page's main picture the same `view-transition-name`, and the browser carries one into the other: 466 × 262 px in
+the row grew to 950 × 534 px at the top. This is the opposite case to M1. A named element is drawn above the page, which
+ruins a background and is exactly right for the one thing the reader is following. Name it at the moment of the press,
+and take the name off everything else first, the old page's own main picture included: two elements with one name and the
+browser drops the whole transition. Crop both ends to the same proportions (16:9 there). Otherwise
+the two pictures stop lining up partway, and the eye sees one swapped for another instead of one that grew. Name only the picture. The title, the facts and the rows below belong to the page and fade with it.
+
+**M5. The page fades quickly and the picture lands last.** The old page crossfades into the new one in 150 ms while the
+picture travels for 260 ms. The new facts are already in place when the picture settles above them, so the eye
+follows one moving thing. Keep the whole switch under half a second, because someone browsing presses through ten of
+these in a row.
+
+**M6. The new page is at its top before its first frame is drawn.** The reader pressed a card 1,530 px down and arrived
+at 0 without seeing a scroll, because the jump happened inside the transition, between the picture of the old page and
+the picture of the new one. The rows at the bottom, now listing things like the new choice, wait below the window to be
+scrolled to. Never animate that scroll, and never leave the reader at the old depth. An ordinary page load does this
+by itself; a router that swaps the page in place calls `scrollTo(0, 0)` inside the `startViewTransition` callback.
+
+**M7. Back is the same move in reverse.** The picture shrinks into the card it came from, at the scroll position the
+reader left, so they can press the card beside it. The card has to carry the name again when the old page returns. If that card
+is off screen, name nothing and let the page fade, or a picture flies in from outside the window. The browser's own Back
+button, the swipe and the keyboard shortcut all take this path.
+
+Under `prefers-reduced-motion` all of it is switched off, and a browser without view transitions follows the link as it
+always did. [`examples/open-from-card.js`](examples/open-from-card.js) and
+[its stylesheet](examples/open-from-card.css) do all four rules for a site of ordinary pages, about 45 lines with no
+framework: mark the cards `data-card` and the main picture `data-opened`.
+[`examples/open-from-card.html`](examples/open-from-card.html) is a working page to try it on. In a same-page router the
+core is:
+
+```js
+function openFrom(cardPicture, render) {            // render() puts the new page in place
+  if (!document.startViewTransition) { render(); scrollTo(0, 0); return; }
+  document.querySelectorAll('[style*="view-transition-name"]').forEach((el) => { el.style.viewTransitionName = 'none'; });
+  cardPicture.style.viewTransitionName = 'opened-picture';
+  document.startViewTransition(() => {
+    cardPicture.style.viewTransitionName = 'none';
+    render();                                       // the new main picture carries view-transition-name: opened-picture
+    scrollTo(0, 0);
+  });
+}
+```
 
 ## 6. A document shown inside the site wears the site
 
@@ -526,6 +578,18 @@ exits 1 if the background changed on the switch or the scroll. It also records t
 and read them in order: through the switch the text should never sit behind the background.
 
 ```bash
+node scripts/open-from-card.mjs http://localhost:8799/open-from-card.html --click 'a[data-card]' --nth 1
+```
+
+It presses a card and reads the browser's own transition (rules M4 to M7): the moving picture starts on the one pressed
+and lands on the opened page's main picture (the largest on screen, or `--main SEL`) in the same proportions, the new page is at its top on the first frame, the
+timings hold, Back returns the picture to its card at the old scroll position, and nothing moves under reduced motion. It
+works for page loads and for same-page routers, Turbo included. It exits 1 on any failure. Checked against the
+marketplace itself and the example (both exit 0), and five broken copies of the example: no names, two elements with one
+name, the name on the wrong picture, a main picture cropped differently, and a slow switch that ignores reduced motion
+(each exits 1 on its own fault).
+
+```bash
 node scripts/overlay-keys.mjs http://localhost:8799/library/ --click '.book button.gel' --box '#rd-box' --scroller '#rd-scroll' --next ArrowRight --target '.rd-wrap:nth-of-type(2)' --offset 18
 ```
 
@@ -593,6 +657,8 @@ number and the page on screen agree.
   ground, so a snap is invisible to it. Launch full Chromium with software GL (`channel: 'chromium'`,
   `--use-angle=swiftshader --enable-unsafe-swiftshader --enable-gpu`) and record with the CDP screencast;
   `page.screenshot` also stalls mid-transition.
+- Cross-page view transitions need one origin, and every `file://` page is its own. Opened from disk, M4 to M7 look
+  broken when they are not; serve the folder over http.
 - Two `wrangler dev` servers on one machine collide on an internal socket as well as on `--port` ("Address already in use
   (socket direct:1:default)"). Give the second its own `--inspector-port`.
 - Two agents in one working tree share one git index. Staging your own hunks with `git update-index` while another agent
