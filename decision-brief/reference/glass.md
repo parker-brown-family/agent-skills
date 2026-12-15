@@ -18,7 +18,7 @@ screen you can see the wall through is not a screen. One element per page, the t
 reader must not miss, is milky glass: bright, lit from above, dark ink (`.glass`).
 
 The theme is picked at random when the brief is built, one of the themes on the rolodex
-(`decision-brief/theme-rolodex.txt`, about a hundred community themes) and one of its wallpapers, and nobody switches it afterwards. There is no theme switcher and no
+(`decision-brief/theme-rolodex.txt`, the community themes Parker chose) and one of its wallpapers, and nobody switches it afterwards. `notes.js` prints the theme's name in the masthead, linked to its repository, so a reader can say which one they liked. There is no theme switcher and no
 pinning a theme to the subject; the variety is the point. `brief-wall --theme` and
 `--image` exist so a rebuild can keep the wallpaper it already has.
 

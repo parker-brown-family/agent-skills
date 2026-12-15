@@ -133,9 +133,19 @@ class RolodexTest(unittest.TestCase):
         names = [l.split('#', 1)[0].split()[0] for l in f.read_text().splitlines() if l.split('#', 1)[0].split()]
         self.assertEqual(len(names), len(set(names)))
         pool = bw.rolodex(str(f))
-        self.assertGreater(len(pool), 50)
+        self.assertGreater(len(pool), 20)
         for name, (url, _) in pool.items():
             self.assertTrue(url is None or url.startswith(('https://', 'git@')), name)
+
+    def test_the_block_names_the_theme_and_links_its_repository(self):
+        self.assertEqual(bw.page_of('https://github.com/a/omarchy-b-theme.git'), 'https://github.com/a/omarchy-b-theme')
+        self.assertEqual(bw.page_of('git@github.com:a/b.git'), '')  # nothing a browser can open
+        self.assertEqual(bw.page_of(None), '')
+        _, r = bw.roles_for({'background': '#101014', 'foreground': '#e0e0e0'})
+        pick = {'theme': 'b', 'mode': 'dark', 'image': '/x/one.png', 'source': 'https://github.com/a/b'}
+        block = bw.css_block(pick, r, .8, '#aaaaaa', 'QUJD', {}, [])
+        self.assertIn('--wall-label: "wallpaper · b · one.png";', block)
+        self.assertIn('--wall-source: "https://github.com/a/b";', block)
 
 
 if __name__ == '__main__':

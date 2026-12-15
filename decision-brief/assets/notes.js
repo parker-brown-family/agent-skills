@@ -807,7 +807,7 @@
   function snapshotNotes() {
     var rev = new Date().toISOString();
     var doc = document.documentElement.cloneNode(true);
-    Array.prototype.forEach.call(doc.querySelectorAll('.note-btn, .notes-persistence, .notes-toast, [data-review-connection]'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(doc.querySelectorAll('.note-btn, .theme-tag, .notes-persistence, .notes-toast, [data-review-connection]'), function (n) { n.remove(); });
     Array.prototype.forEach.call(doc.querySelectorAll('.notable'), function (n) {
       n.classList.remove('notable', 'has-note');
     });
@@ -878,6 +878,32 @@
     return JSON.parse(JSON.stringify({ notes: N, concurs: C }));
   }};
 
+  /* ---- the theme tag ----
+     Says in the masthead which Omarchy theme the page drew, linked to the theme's repository.
+     Parker, 2026-12-15: "I want the brief to tag the theme being used so I can further
+     escalate easily when I see one". Read from the CSS brief-wall bakes in, so a page that
+     keeps an older wallpaper is tagged too, without the link. */
+  function themeTag() {
+    if (document.querySelector('.theme-tag')) return;
+    var css = getComputedStyle(document.documentElement);
+    function value(name) { return css.getPropertyValue(name).trim().replace(/^["']|["']$/g, ''); }
+    var named = /^wallpaper · (\S+) · /.exec(value('--wall-label'));
+    if (!named) return;
+    var src = value('--wall-source'), owner = /^https:\/\/[^\/]+\/([^\/]+)\//.exec(src);
+    var t = document.createElement(owner ? 'a' : 'span');
+    t.className = 'theme-tag';
+    if (owner) { t.href = src; t.target = '_blank'; t.rel = 'noopener'; }
+    var b = document.createElement('b');
+    b.textContent = named[1];
+    t.append('theme ', b, owner ? ' by ' + owner[1] : '');
+    var h1 = document.querySelector('h1'), head = h1 && h1.closest('header');
+    var row = head && head.querySelector('.eyebrow');
+    if (row) { row.appendChild(t); return; }
+    t.classList.add('alone');
+    if (h1) h1.parentNode.insertBefore(t, h1);
+    else document.body.insertBefore(t, document.body.firstChild);
+  }
+
   /* ---- wiring ---- */
   function init() {
     // Older markup may still carry Save. Native TD also hides old page chrome.
@@ -916,6 +942,7 @@
       });
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
     });
+    themeTag();
     tag();
     concurZones();
     choiceZones();
