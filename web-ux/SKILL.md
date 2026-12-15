@@ -613,10 +613,11 @@ sign-out link. Use `prefetch`, not `prerender`, when the page times itself or pl
 while hidden.
 
 **F10. Glass is cheap on a graphics card and dear without one.** `backdrop-filter: blur()` is worked out by the processor
-wherever the browser has no card: screenshot services, build servers, headless previews, some remote desktops. Two long
-glass pages photographed headless took a median of 800 ms each, and 463 ms with the blur removed; with the card on,
-removing it made no clear difference (372 and 396 ms; 12 to 16 loads each, on a busy laptop). So a page that will be photographed or run remotely either
-gets a card or does without the blur.
+wherever the browser has no card: screenshot services, build servers, headless previews, some remote desktops. Seven
+glass pages photographed headless took a median of 611 ms, and 303 ms with the blur removed (five loads each way, in
+turn). With the card on, removing it made no clear difference. Over a wallpaper that is already blurred it also buys
+little: with the pages at rest, no pixel on any of the seven changed by more than 8%. So blur the picture behind once, ahead of
+time, and for a page that will be photographed or run remotely leave `backdrop-filter` off.
 
 Tried, and not worth trying again:
 - `createImageBitmap` on the SVG picture. Chrome treats one with a `foreignObject` as cross-origin, and WebGL refuses it.
