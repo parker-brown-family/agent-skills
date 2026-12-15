@@ -186,6 +186,10 @@ def rolodex(path=None):
         entries[parts[0]] = (src, parts[2].strip('/') if len(parts) > 2 else '')
     return entries
 
+def page_of(url):
+    """The web page of a theme's repository, or '' when its source is not one a browser can open."""
+    return re.sub(r'\.git$', '', url) if url and url.startswith('https://') else ''
+
 def git(*args, cwd=None, text=True):
     env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0'}  # a private or vanished repo fails, never prompts
     return subprocess.run(['git', *args], cwd=cwd, check=True, capture_output=True, text=text,
@@ -370,6 +374,7 @@ def css_block(pick, r, scrim, dim, wall_b64, measured, lifted):
             f'/* brief-wall — {note} */\n'
             f':root {{\n{roles}\n  --dim: {dim};\n  --scrim: {round(scrim * 100)}%;\n'
             f'  --wall-label: "wallpaper · {label}";\n'
+            f'  --wall-source: "{pick.get("source", "")}";\n'
             f'  --wall: url("data:image/webp;base64,{wall_b64}");\n}}\n</style>')
 
 def list_draw(installed, pool):
@@ -457,7 +462,8 @@ def main():
     except subprocess.CalledProcessError as e:
         sys.exit(f'brief-wall: vips failed on {image}: {e.stderr.decode(errors="replace").strip()[-300:]}')
     scrim, measured, dim, lifted = settle(r, p90)
-    pick = {'theme': theme['name'], 'mode': mode, 'image': image}
+    pick = {'theme': theme['name'], 'mode': mode, 'image': image,
+            'source': page_of((pool or {}).get(theme['name'], (None, ''))[0])}
 
     if a.json:
         print(json.dumps({**pick, 'bytes': len(data), 'wall_p90': round(p90, 1), 'wall_mean': round(mean, 1),

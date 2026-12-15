@@ -38,7 +38,8 @@
 
   --wall: none;          /* brief-wall: url("data:image/webp;base64,…") */
   --scrim: 80%;          /* how much of the theme's ground lies over the wall */
-  --wall-label: "";      /* brief-wall: which wallpaper, printed under the footer */
+  --wall-label: "";      /* brief-wall: which wallpaper, printed under the footer and tagged in the masthead */
+  --wall-source: "";     /* brief-wall: the theme's repository, where the tag links; empty when unknown */
 
   --line:  color-mix(in srgb, var(--dim) 28%, transparent);
   --line2: color-mix(in srgb, var(--dim) 48%, transparent);
@@ -124,6 +125,15 @@ header.top .wrap > :last-child, .wrap > header > :last-child { margin-bottom: 0;
   content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none;
   background: var(--acc); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 20%, transparent), 0 0 14px var(--acc);
 }
+/* Which theme this page drew, so a reader can name the one they like. notes.js writes it. */
+.theme-tag {
+  margin-left: auto; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--fgb) 7%, transparent); color: var(--fg); text-decoration: none;
+  font: 600 11.5px/1.3 var(--mono); letter-spacing: .02em; text-transform: none; user-select: text;
+}
+.theme-tag b { color: var(--acc); }
+a.theme-tag:hover { background: color-mix(in srgb, var(--fgb) 14%, transparent); }
+.theme-tag.alone { display: table; margin: 0 0 18px; }
 h1 {
   margin: 0 0 20px; max-width: 22ch; color: var(--fgb);
   font: 760 clamp(2.3rem, 4.8vw, 4.3rem)/1.02 var(--sans); letter-spacing: -.035em;
