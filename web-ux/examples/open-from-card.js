@@ -12,10 +12,15 @@
   addEventListener("click", (e) => { pressed = e.target.closest?.("a[data-card]") ?? null; }, true);
 
   const opened = () => document.querySelector("[data-opened]");
-  // The same page can be listed twice (Similar, More by this artist), so the card that was pressed wins.
-  const cardFor = (url) => {
-    const all = [...document.querySelectorAll("a[data-card]")].filter((a) => page(a.href) === page(url));
-    const pick = all.includes(pressed) ? pressed : all.find((a) => onScreen(a.querySelector("img") ?? a));
+  // The same page can be listed twice (Similar, More by this artist), so the card that was pressed wins. Its place is
+  // kept per history entry, because the browser may build the old page afresh on Back and forget what was pressed.
+  const slot = (entry) => "open-from-card:" + entry.key;
+  const cardFor = (url, entry) => {
+    const cards = [...document.querySelectorAll("a[data-card]")], all = cards.filter((a) => page(a.href) === page(url));
+    let kept = null; try { kept = sessionStorage.getItem(slot(entry)); } catch {}
+    const before = kept === null ? null : cards[+kept];
+    const pick = [pressed, before].find((a) => all.includes(a)) ?? all.find((a) => onScreen(a.querySelector("img") ?? a));
+    if (pick) try { sessionStorage.setItem(slot(entry), cards.indexOf(pick)); } catch {}
     return pick?.querySelector("img") ?? null;
   };
   // One element may carry the name at a time; two, and the browser drops the whole transition.
@@ -27,12 +32,12 @@
 
   addEventListener("pageswap", (e) => {          // the page being left
     if (!e.viewTransition || !e.activation?.entry?.url) return;
-    name(goingBack(e.activation) ? opened() : cardFor(e.activation.entry.url));
+    name(goingBack(e.activation) ? opened() : cardFor(e.activation.entry.url, e.activation.from));
   });
   addEventListener("pagereveal", (e) => {        // the page arriving
     const a = window.navigation?.activation;
     if (!e.viewTransition || !a?.from?.url) return;
-    name(goingBack(a) ? cardFor(a.from.url) : opened());
+    name(goingBack(a) ? cardFor(a.from.url, a.entry) : opened());
     e.viewTransition.finished.then(() => { name(null); pressed = null; });
   });
 })();

@@ -4,13 +4,14 @@
 // pressed picture, ends on the opened page's picture with the same proportions and inside the window, the new page is at
 // its top before anything is drawn, the picture outlasts the page's fade and the whole is under --max ms, Back returns
 // the picture to its card at the old scroll position, and nothing moves under prefers-reduced-motion.
+// The opened page's picture is --main, or the largest picture on screen when --main is not given.
 // Works for page loads (@view-transition) and for same-page routers (startViewTransition, Turbo).
-//   node open-from-card.mjs URL --click 'a[data-card]' [--nth 0] [--max 500] [--width 1000 --height 900]
+//   node open-from-card.mjs URL --click 'a[data-card]' [--nth 0] [--main 'img.hero'] [--max 500] [--width 1000 --height 900]
 // Needs Playwright with full Chromium. Exits 1 on any failure, 2 if it could not measure.
 const args = process.argv.slice(2), url = args.find((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
 const opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1] : d; };
 const click = opt("click"), nth = +opt("nth", 0), max = +opt("max", 500);
-if (!url || !click) { console.error("usage: open-from-card.mjs URL --click SEL [--nth N] [--max MS] [--width N --height N]"); process.exit(2); }
+if (!url || !click) { console.error("usage: open-from-card.mjs URL --click SEL [--nth N] [--main SEL] [--max MS] [--width N --height N]"); process.exit(2); }
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
 const b = await chromium.launch({ channel: "chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-gpu"] });
 
@@ -66,13 +67,18 @@ const show = (r) => r ? `${Math.round(r.w)}×${Math.round(r.h)} at ${Math.round(
 
 const { p, ctx, before, last } = await open("no-preference");
 const there = await last();
+const mainPic = await p.evaluate((sel) => {
+  const seen = (e) => { const r = e.getBoundingClientRect(); return Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)); };
+  const el = sel ? document.querySelector(sel) : [...document.querySelectorAll("img")].sort((a, c) => seen(c) - seen(a))[0];
+  const r = el?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
+}, opt("main", ""));
 if (there.href === before.href) { console.error("could not measure: the click opened nothing"); await b.close(); process.exit(2); }
 if (!before.pic) { console.error("could not measure: no picture in or around " + click); await b.close(); process.exit(2); }
 const g = there.t?.groups?.find((x) => x.paired && near(x.from, before.pic)) ?? there.t?.groups?.find((x) => x.paired);
 say(!!there.t?.ready, "the page opens in a view transition", there.t?.error ?? "");
 say(!!g && near(g.from, before.pic), "the moving picture starts on the one that was pressed", `pressed ${show(before.pic)}, starts ${show(g?.from)}`);
 if (g) {
-  say(!!g.to && g.to.y >= 0 && g.to.y < size.height, "it lands on the opened page's picture, inside the window", show(g.to));
+  say(near(g.to, mainPic) && g.to.y >= 0 && g.to.y < size.height, "it lands on the opened page's main picture, inside the window", `lands ${show(g.to)}, main picture ${show(mainPic)}`);
   say(!!g.to && Math.abs(g.from.w / g.from.h - g.to.w / g.to.h) < 0.03, "both ends have the same proportions", g.to ? `${(g.from.w / g.from.h).toFixed(2)} and ${(g.to.w / g.to.h).toFixed(2)}` : "");
   say(g.ms >= there.t.page && there.t.total <= max, "the picture outlasts the page's fade, and it is all quick", `picture ${g.ms} ms, page ${there.t.page} ms, limit ${max}`);
 }

@@ -2,7 +2,7 @@
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 150ms; }
 ::view-transition-group(opened-picture) { animation-duration: 260ms; }
-/* Same proportions at both ends, so the picture scales and never squashes. */
+/* Same proportions at both ends, so the two pictures line up all the way and read as one. */
 [data-card] img, [data-opened] { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

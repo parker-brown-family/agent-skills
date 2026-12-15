@@ -147,8 +147,8 @@ opened page's main picture the same `view-transition-name`, and the browser carr
 the row grew to 950 × 534 px at the top. This is the opposite case to M1. A named element is drawn above the page, which
 ruins a background and is exactly right for the one thing the reader is following. Name it at the moment of the press,
 and take the name off everything else first, the old page's own main picture included: two elements with one name and the
-browser drops the whole transition. Crop both ends to the same proportions (16:9 there), or the picture squashes on the
-way. Name only the picture. The title, the facts and the rows below belong to the page and fade with it.
+browser drops the whole transition. Crop both ends to the same proportions (16:9 there). Otherwise
+the two pictures stop lining up partway, and the eye sees one swapped for another instead of one that grew. Name only the picture. The title, the facts and the rows below belong to the page and fade with it.
 
 **M5. The page fades quickly and the picture lands last.** The old page crossfades into the new one in 150 ms while the
 picture travels for 260 ms. The new facts are already in place when the picture settles above them, so the eye
@@ -168,7 +168,7 @@ button, the swipe and the keyboard shortcut all take this path.
 
 Under `prefers-reduced-motion` all of it is switched off, and a browser without view transitions follows the link as it
 always did. [`examples/open-from-card.js`](examples/open-from-card.js) and
-[its stylesheet](examples/open-from-card.css) do all four rules for a site of ordinary pages, about 40 lines with no
+[its stylesheet](examples/open-from-card.css) do all four rules for a site of ordinary pages, about 45 lines with no
 framework: mark the cards `data-card` and the main picture `data-opened`.
 [`examples/open-from-card.html`](examples/open-from-card.html) is a working page to try it on. In a same-page router the
 core is:
@@ -582,11 +582,12 @@ node scripts/open-from-card.mjs http://localhost:8799/open-from-card.html --clic
 ```
 
 It presses a card and reads the browser's own transition (rules M4 to M7): the moving picture starts on the one pressed
-and lands on the opened page's picture in the same proportions, the new page is at its top on the first frame, the
+and lands on the opened page's main picture (the largest on screen, or `--main SEL`) in the same proportions, the new page is at its top on the first frame, the
 timings hold, Back returns the picture to its card at the old scroll position, and nothing moves under reduced motion. It
 works for page loads and for same-page routers, Turbo included. It exits 1 on any failure. Checked against the
-marketplace itself and the example (both exit 0), and four broken copies of the example: no names, two elements with one
-name, a main picture cropped differently, and a slow switch that ignores reduced motion (each exits 1 on its own fault).
+marketplace itself and the example (both exit 0), and five broken copies of the example: no names, two elements with one
+name, the name on the wrong picture, a main picture cropped differently, and a slow switch that ignores reduced motion
+(each exits 1 on its own fault).
 
 ```bash
 node scripts/overlay-keys.mjs http://localhost:8799/library/ --click '.book button.gel' --box '#rd-box' --scroller '#rd-scroll' --next ArrowRight --target '.rd-wrap:nth-of-type(2)' --offset 18
