@@ -1,0 +1,9 @@
+/* Beside open-from-card.js. The page crossfades quickly and the picture takes a little longer to land (rule M5). */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 150ms; }
+::view-transition-group(opened-picture) { animation-duration: 260ms; }
+/* Same proportions at both ends, so the picture scales and never squashes. */
+[data-card] img, [data-opened] { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

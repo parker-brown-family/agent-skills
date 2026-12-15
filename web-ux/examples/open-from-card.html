@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Open from a card</title>
+<!-- Four real page loads from one file (?p=0 to 3). Serve the folder over http; file:// pages get no transition.
+     python3 -m http.server 8799 -d examples   then http://localhost:8799/open-from-card.html -->
+<link rel="stylesheet" href="open-from-card.css">
+<script src="open-from-card.js"></script>
+<style>
+  :root { color-scheme: light dark; } body { font: 16px/1.5 system-ui; max-width: 60rem; margin: 0 auto; padding: 1.5rem; }
+  .facts { height: 900px; } ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0; list-style: none; } a { color: inherit; }
+</style>
+<h1></h1><img data-opened alt=""><div class="facts"><p>Facts about this one.</p></div><h2>Similar</h2><ul></ul><div style="height:400px"></div>
+<script>
+  const P = [["Harbor", "#1f6f78", "#f2c57c"], ["Orchard", "#7d3c2e", "#f5e1a4"], ["Night", "#1b2450", "#c0c8f5"], ["Meadow", "#2f6b3c", "#e9f5b0"]];
+  const at = +(new URLSearchParams(location.search).get("p") ?? 0);
+  const pic = ([, a, b]) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="${a}"/><circle cx="112" cy="36" r="16" fill="${b}"/><path d="M0 90V62l40-22 36 26 30-14 54 30v8z" fill="${b}" opacity=".45"/></svg>`);
+  document.querySelector("h1").textContent = P[at][0];
+  document.querySelector("[data-opened]").src = pic(P[at]);
+  document.querySelector("ul").innerHTML = P.map((p, i) => i === at ? "" : `<li><a data-card href="?p=${i}"><img alt="" src="${pic(p)}">${p[0]}</a></li>`).join("");
+</script>
+</html>
