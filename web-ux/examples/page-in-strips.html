@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>A page in strips</title>
+<!-- Serve the folder over http: python3 -m http.server 8799 -d examples   then http://localhost:8799/page-in-strips.html -->
+<style>
+  :root { color-scheme: light dark; } body { margin: 0; font: 17px/1.6 system-ui; background: light-dark(#f4f1ea, #14171c); color: light-dark(#22252b, #dfe3ea); }
+  main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.5rem; } h2 { margin-top: 3rem; } a { color: light-dark(#1f5f8b, #8cc4ea); }
+  .box { border: 1px solid currentColor; border-radius: 10px; padding: 1rem 1.25rem; }
+</style>
+<main id="page"><h1>A long page, drawn a strip at a time</h1><p class="box">Press End as soon as the scan lines appear. The foot of the page is already there.</p></main>
+<script src="page-in-strips.js"></script>
+<script>
+  const page = document.getElementById("page");
+  for (let i = 1; i <= 24; i++) page.insertAdjacentHTML("beforeend", `<h2>Part ${i}</h2>` + `<p>The picture of this page goes to the graphics card in strips of 256 rows, through one small canvas. What you can see goes first. The rest follows one strip a frame, nearest to you first, and <a href="#">links</a> stay live underneath.</p>`.repeat(3));
+  pageInStrips(page);
+</script>
+</html>
