@@ -617,7 +617,9 @@ wherever the browser has no card: screenshot services, build servers, headless p
 glass pages photographed headless took a median of 611 ms, and 303 ms with the blur removed (five loads each way, in
 turn). With the card on, removing it made no clear difference. Over a wallpaper that is already blurred it also buys
 little: with the pages at rest, no pixel on any of the seven changed by more than 8%. So blur the picture behind once, ahead of
-time, and for a page that will be photographed or run remotely leave `backdrop-filter` off.
+time, and for a page that will be photographed or run remotely leave `backdrop-filter` off. Time it in the real
+program before promising a wait will shrink: in one that read each page's layout while it was drawn, the same change cut the
+browser's processor time by 29 to 58% and the wait by only 60 ms in 756.
 
 Tried, and not worth trying again:
 - `createImageBitmap` on the SVG picture. Chrome treats one with a `foreignObject` as cross-origin, and WebGL refuses it.
