@@ -112,6 +112,13 @@ the second.
 
 ## 5. Pages change; the ground does not
 
+**M0. Every switch between pages of one site is a short fade, never a flash.** This is the default for any site with more
+than one page, not a flourish for galleries. Parker, 2026-12-15: *"it feels like how web pages SHOULD BEHAVE IN GENERAL ..
+the screen flash navigation is jarring pretty much across the board."* For ordinary pages it is two lines of CSS in the
+shared stylesheet: `@view-transition { navigation: auto; }`, and an `animation-duration` of 150–250 ms on
+`::view-transition-old(root)` and `::view-transition-new(root)`, switched off under `prefers-reduced-motion`. Add the
+moving picture (M4) only where a list opens into a page that shows the same picture.
+
 **M1. A page switch never puts the page behind anything.** In a cross-document view transition (`@view-transition {
 navigation: auto }`), every element with a `view-transition-name` becomes its own group, drawn *above* the root
 snapshot. Name a full-screen background and it covers the page for the whole of its animation; when that ends, the live
@@ -133,6 +140,15 @@ instead of restarting.
 **M3. What changes slowly does so on purpose.** A background that fades up from black on every page load reads as a throb
 behind the text. Fade only when something new was chosen, and then slowly: about 4 s for a full-screen painting, eased in
 and out.
+
+**M3b. A page that draws itself late holds the switch until it is ready.** A fade shows whatever the new page looks like
+at its first frame. If a script hides the content, or replaces it with a canvas a moment later, the fade lands on a flat
+or empty page and the real one snaps in after it. *Specimen:* a site with a CRT glass over each page already faded between
+pages, and every click still showed four pictures: the old page in glass, the new one flat, a blank, then the new one in
+glass. Mark the page as arriving on `pagereveal`, pause the transition while it is marked
+(`:root[data-arriving]::view-transition-old(*) { animation-play-state: paused }`, and the same for `group` and `new`), and
+clear the mark when the first real frame is drawn. Cap the hold at 1.5 s and then show the page plain, never blank. To
+check it, record the switch as frames and look at each one: the CSS was right and the screen was wrong.
 
 ### Choosing the next thing from inside a page
 
