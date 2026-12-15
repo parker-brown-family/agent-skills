@@ -167,7 +167,7 @@ earn their place beats one with eight that fill a template.
 
 ## The look
 
-Every brief is built over a random Omarchy wallpaper, in the colours of that wallpaper's
+Every brief is built over an Omarchy wallpaper, in the colours of that wallpaper's
 theme, with the glass of the Terminal Delight docs redesign. **Read `reference/glass.md`
 before drawing anything**: it says what the look is for, what makes it work, and carries
 two examples worth copying (chopped bars, and a readout that shows two numbers at
@@ -176,14 +176,14 @@ once). It describes rather than prescribes; the shape of each brief is still you
 Four blocks go in `<head>`, in this order:
 
 1. `assets/base.css`, inline.
-2. The `<style id="brief-wall">` block, straight after it. One run per brief picks a theme,
-   then one of its wallpapers, and bakes both in:
+2. The `<style id="brief-wall">` block, straight after it. One run per brief takes
+   the next unused wallpaper on the list, marks it used, and bakes it in with its theme:
    ```bash
    python3 ~/.claude/skills/decision-brief/scripts/brief-wall --out /tmp/brief-wall.html
    ```
    Run it through `python3` rather than by its bare name, because some shell sandboxes refuse a bare script. It adds
-   4–335 KB. Take the random pick, and never choose a theme to match the subject; the
-   variety is the point. `--theme` and `--image` exist so a rebuild keeps the wallpaper it
+   4–335 KB. Take the one it gives you, and never choose a theme to match the subject; the
+   variety is the point. `--image` exists so a rebuild keeps the wallpaper it
    already has: the block's opening comment names the theme, the wallpaper and the
    contrast it measured.
 3. The brief's own `<style>`.
@@ -296,7 +296,7 @@ reader scrolled past.
 - `reference/notes-markup.html` — the markup block the notes system needs
 - `scripts/brief-wall` — picks the wallpaper and the palette, measures the contrast, and
   prints the block that follows `base.css`; its docstring says how
-- `theme-rolodex.txt` — the themes the wallpaper is drawn from, one per line; a `#` takes
-  one out. A theme not installed is fetched one wallpaper at a time into a 300 MB cache
+- `theme-rolodex.txt` — the wallpapers in the order they are used, one per line; a `#` takes
+  one out. `brief-wall --list` shows which have been used and which is next
 - `fixtures/notes-format/README.md` — the notes format in bytes, the cases that pin it,
   and how to run them

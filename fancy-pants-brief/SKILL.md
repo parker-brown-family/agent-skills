@@ -1,6 +1,6 @@
 ---
 name: fancy-pants-brief
-description: "The house look for every HTML page an agent makes for a person to read: glass over a random Omarchy wallpaper in that wallpaper's theme, always dark, with gel buttons, a rail of sections and plenty of pictures, and never read-only: every section and figure takes a note, with a copy map and Terminal Delight's one-click send-back to the agent. Built with one tool and passed through one gate. Use whenever you are about to write ANY .html a person will open: a report, a review page, a storyboard, a results or status page, an index, a gallery, a comparison, a preview, a handoff page, a dashboard, a demo page; when a tool you are writing generates HTML for people; when a page came out white, plain or flat; when a page has no notes, no copy map, or \"no commentable sections\"; when the user says \"fancy pants\", \"/fancy-pants-brief\", \"make it look nice\", \"the glass look\", \"Omarchy theme\". A decision brief is one of these pages and keeps its own skill, decision-brief, which wears the same look. NOT for HTML that belongs to another design: a product's or client's own site, an email body, a résumé or invoice that leaves as a PDF, or a scene page a film renders frames from."
+description: "The house look for every HTML page an agent makes for a person to read: glass over an Omarchy wallpaper in that wallpaper's theme, always dark, with gel buttons, a rail of sections and plenty of pictures, and never read-only: every section and figure takes a note, with a copy map and Terminal Delight's one-click send-back to the agent. Built with one tool and passed through one gate. Use whenever you are about to write ANY .html a person will open: a report, a review page, a storyboard, a results or status page, an index, a gallery, a comparison, a preview, a handoff page, a dashboard, a demo page; when a tool you are writing generates HTML for people; when a page came out white, plain or flat; when a page has no notes, no copy map, or \"no commentable sections\"; when the user says \"fancy pants\", \"/fancy-pants-brief\", \"make it look nice\", \"the glass look\", \"Omarchy theme\". A decision brief is one of these pages and keeps its own skill, decision-brief, which wears the same look. NOT for HTML that belongs to another design: a product's or client's own site, an email body, a résumé or invoice that leaves as a PDF, or a scene page a film renders frames from."
 license: MIT
 ---
 
@@ -121,11 +121,11 @@ when it passes the gate.
 
 ## Dark, always
 
-`brief-wall` picks a random theme from the rolodex (`decision-brief/theme-rolodex.txt`) and one of its wallpapers. When the theme is light, it
+`brief-wall` takes the next unused wallpaper on the rolodex (`decision-brief/theme-rolodex.txt`) and the theme it belongs to. When the theme is light, it
 turns it dark: the ink becomes the ground and the paper becomes the ink. It also lightens the ink
-until body text clears 7:1 over the brightest tenth of the wallpaper. Take the random pick, and
-never choose a theme to match the subject; the variety is the point. `--theme` and `--image`
-exist so that a rebuild keeps the wallpaper a page already has.
+until body text clears 7:1 over the brightest tenth of the wallpaper. Take the one it gives you, and
+never choose a theme to match the subject; the variety is the point. `--image`
+exists so that a rebuild keeps the wallpaper a page already has.
 
 Four things in a page's own CSS undo all of that, and the gate fails each one:
 
