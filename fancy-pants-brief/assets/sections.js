@@ -126,7 +126,7 @@
     function apply(g, keep) {
       document.documentElement.classList.toggle('rail-docked', !g);
       if (!g) { nav.classList.remove('rail-up'); nav.style.left = nav.style.top = nav.style.width = nav.style.height = ''; nav.style.right = ''; return; }
-      var w = clamp(g.w, MIN_W, innerWidth - 2 * EDGE), h = clamp(g.h, MIN_H, innerHeight - 2 * EDGE);
+      var w = clamp(g.w, MIN_W, innerWidth - 2 * EDGE), h = clamp(g.h, MIN_H, innerHeight - 32);  // base.css draws it no taller
       var bar = (grip.offsetHeight || 40) + 2 * nav.clientTop, y = clamp(g.y, EDGE, innerHeight - EDGE - bar);
       var below = innerHeight - EDGE - y, above = y + bar - EDGE;
       if (!keep) nav.classList.toggle('rail-up', h > below && above > below);
@@ -169,7 +169,8 @@
           handle.removeEventListener('pointerup', off);
           handle.removeEventListener('pointercancel', off);
           nav.classList.remove('rail-moving');
-          if (last) { last.h = Math.max(MIN_H, last.h); save(last); apply(last); }
+          if (last) { last.h = Math.max(MIN_H, handle === grip ? (load() || last).h : last.h);  // moving it never forgets its height
+            save(last); apply(last); }
         }
         handle.addEventListener('pointermove', on);
         handle.addEventListener('pointerup', off);

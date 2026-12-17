@@ -315,6 +315,11 @@ try {
       shut=await evaluate(bar);await press(shut.fx,shut.fy);
       const down=await evaluate(bar);
       assert.ok(Math.abs(down.gy-shut.gy)<2&&down.listTop>down.gy&&down.bottom<=down.vh,'near the top they open downwards');
+      // Moved somewhere tight and back, it has the height it had.
+      await press(down.left+30,down.gy+14,[down.left+30,down.vh/2]);
+      let mid=await evaluate(bar);await press(mid.left+30,mid.gy+14,[mid.left+60,mid.gy+14]);
+      mid=await evaluate(bar);await press(mid.left+30,mid.gy+14,[down.left+30,down.gy+14]);
+      const back=await evaluate(bar);assert.ok(Math.abs(back.h-down.h)<3,`moving it forgets nothing: ${back.h} for ${down.h}`);
       // Dropped open over the foot of the window, it turns over instead of hanging off the edge.
       await press(down.left+30,down.gy+14,[down.left+30,down.vh-60]);
       const turned=await evaluate(bar);assert.ok(turned.bottom<=turned.vh&&turned.listTop<turned.gy,'dropped low while open, it turns to open upwards');
