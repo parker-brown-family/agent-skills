@@ -61,7 +61,7 @@
 
   function float(nav) {
     if (!nav || nav.dataset.railFloat || !nav.querySelector('a')) return;
-    nav.dataset.railFloat = '1';
+    nav.dataset.railFloat = '2';  // 1 could only open downwards: a reader that mends older pages looks for it
     if (nav.parentNode !== document.body) document.body.appendChild(nav);
     var list = document.createElement('div');
     list.className = 'rail-list';
