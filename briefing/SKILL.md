@@ -67,6 +67,8 @@ A decision card holds what the reader needs to stamp, in 80 words at most: the q
 
 **A choice between named options is a card per option, never a bulleted list.** Mark the decision `.ask.choice` and give each option a `.option` card in an `.options` grid: its name as an `h4`, a line or two, and a few `ul.stats` bars. Put `data-rec` on the recommended option, which then glows. Clicking a card writes `Picked: <name>` into the decision's notes, so the pick reaches the agent with every other note, and `orient` reads it as the answer. A choice takes no concur stamp. Parker, 2026-12-10: *"recommended choices get a phosphor glow. SELECTING a choice adds selection to ANNOTATION"*. `check` holds each option to 60 words and refuses options a pick could not tell apart. [The markup](../decision-brief/reference/layout.md#a-choice-between-options-is-cards-never-a-list)
 
+**When the choice is how something looks or behaves, build it on the page and let the reader work it.** The real screen with the reader's own content, buttons that respond, "as it is now" among the switches, then one section per choice with every option drawn. Parker, 2026-12-17: *"That was an awesome document"*; three picks came back in one message. [Looks](reference/looks.md)
+
 If the host keeps a house style or a list of flagged phrases, read it before drafting and again before delivery. A proposed mechanism stays proposed until it is tested.
 
 ## Know the Stage

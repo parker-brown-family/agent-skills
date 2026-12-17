@@ -627,6 +627,47 @@ Tried, and not worth trying again:
 - A first picture of only the visible part. It saved 70 ms on one page of four, for a second code path.
 - Preloading the fonts. It held the scripts back by as much as it saved.
 
+## 15. A card looks like what it is
+
+A physio's chart app put everything in the same box: what was in the record, what the app was asking, what a person had
+corrected and what had been thrown away. Questions and corrections were flat blocks of yellow and green. Parker,
+2026-12-17: *"we should have a visual valence for each one of the entry types"*, *"it needs to look like it's a negative
+valence. So taken away"*, and of the flat blocks, *"The cards are too plain and obvious. They don't quite look nice
+enough."* He chose the rules below from a live page of options, each over two others.
+
+**V1. Name the kinds before styling any.** Most working screens have four: the **thing itself** (the record, the document),
+a **question** waiting on the person, a **change a person made**, and **what was taken out**. Write the list down. A card
+that fits none of them is a missing kind, never a fifth colour for decoration.
+
+**V2. The thing itself is the only solid object.** One sheet standing off the page, with a real edge and a drop shadow, its
+section names down the side like a paper form and above the lines on a phone. Nothing else on the screen is as solid.
+*"This is the actual document ... so we want that to look like concrete artifact."* He took one sheet over a raised card
+for each section.
+
+**V3. The rest are one quiet card with a light cast on it.** Keep the surface the same and put the meaning in a light from
+the top right corner: a radial gradient that reaches a little over half the width, a one-pixel edge lit on that side, and a
+faint spill outside. Amber asks, green is done by a person, red is taken out. *"A green light is being... cast onto that
+specific card."* The words start on the left, where there is no colour. He took it over a right-to-left wash and a glassy
+shine; the shine gets busy as soon as two cards are open.
+
+**V4. What was taken out is sunk, and struck through.** An inner shadow sets the card into the page, so depth tells it from
+the document as well as colour does. Each line has a minus and a line through the words, and a button that puts it back.
+The whole card carries the red, never every line: five red lines shout.
+
+**V5. One meaning for red.** If red light means taken out, then headings lose their red, and an error keeps a different
+shape altogether (a solid block with an icon). Say so where you make the change, because it reaches other screens.
+
+**V6. A change says who made it.** "Fixed by you", "added by you", "put back by you", with a dot, on the line itself.
+"Changed" leaves the reader wondering whether the machine did it.
+
+**V7. Colour is never the only sign.** Each kind also differs in depth, a mark or words, so it survives a grey screenshot
+and a colour-blind reader.
+
+**V8. Measure the words under the light, in both schemes.** A contrast check against the card's base colour passes text
+that is hard to read in the lit corner. Blend the light at the brightest point text can reach, and test the body text
+there and the coloured heading where the light has fallen to a third. In light mode the same light needs about two thirds
+of the strength.
+
 ## Check before handing over
 
 Run checks headless (Playwright against a local preview), never on someone's live desktop: focus changes and key
