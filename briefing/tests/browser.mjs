@@ -296,6 +296,33 @@ try {
       await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:sx+80,y:sy+60,button:'left',buttons:0,clickCount:1});
       const sized=await evaluate("(()=>{const r=document.querySelector('nav.sections').getBoundingClientRect();return {w:r.width,h:r.height};})()");
       assert.ok(Math.abs(sized.w-(moved.w+80))<3&&Math.abs(sized.h-(moved.h+60))<3,'the corner resizes the panel');
+      // Folded and left near the foot of the window, it opens upwards, and its title bar stays under the pointer
+      // (Parker, 2026-12-17: "expand upwards or downwards depending on where it is").
+      const bar="(()=>{const n=document.querySelector('nav.sections'),r=n.getBoundingClientRect(),g=n.querySelector('.rail-grip').getBoundingClientRect(),f=n.querySelector('.rail-fold').getBoundingClientRect(),l=n.querySelector('.rail-list').getBoundingClientRect();return {top:r.top,bottom:r.bottom,h:r.height,left:g.left,gy:g.top,fx:f.left+f.width/2,fy:f.top+f.height/2,list:l.height,listTop:l.top,vh:innerHeight};})()";
+      const press=async(x,y,to)=>{await call('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1});if(to)await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:to[0],y:to[1],button:'left',buttons:1});await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:to?to[0]:x,y:to?to[1]:y,button:'left',buttons:0,clickCount:1});};
+      const open0=await evaluate(bar);
+      await press(open0.fx,open0.fy);
+      let shut=await evaluate(bar);assert.ok(shut.h<60,'folds to its title bar');
+      await press(shut.left+30,shut.gy+14,[shut.left-370,shut.vh-50]);
+      shut=await evaluate(bar);await press(shut.fx,shut.fy);
+      const up=await evaluate(bar);
+      assert.ok(Math.abs(up.gy-shut.gy)<2,'the title bar stays where it was');
+      assert.ok(up.listTop<up.gy&&up.top>=0&&up.bottom<=up.vh,'near the foot of the window the sections open upwards, all of them on screen');
+      assert.ok(Math.abs(up.h-open0.h)<3,`it opens to the height it had, not the height of its bar: ${up.h} for ${open0.h}`);
+      await press(up.fx,up.fy);shut=await evaluate(bar);
+      assert.ok(Math.abs(shut.gy-up.gy)<2,'folding leaves the title bar where it was');
+      await press(shut.left+30,shut.gy+14,[shut.left+30,70]);
+      shut=await evaluate(bar);await press(shut.fx,shut.fy);
+      const down=await evaluate(bar);
+      assert.ok(Math.abs(down.gy-shut.gy)<2&&down.listTop>down.gy&&down.bottom<=down.vh,'near the top they open downwards');
+      // Moved somewhere tight and back, it has the height it had.
+      await press(down.left+30,down.gy+14,[down.left+30,down.vh/2]);
+      let mid=await evaluate(bar);await press(mid.left+30,mid.gy+14,[mid.left+60,mid.gy+14]);
+      mid=await evaluate(bar);await press(mid.left+30,mid.gy+14,[down.left+30,down.gy+14]);
+      const back=await evaluate(bar);assert.ok(Math.abs(back.h-down.h)<3,`moving it forgets nothing: ${back.h} for ${down.h}`);
+      // Dropped open over the foot of the window, it turns over instead of hanging off the edge.
+      await press(down.left+30,down.gy+14,[down.left+30,down.vh-60]);
+      const turned=await evaluate(bar);assert.ok(turned.bottom<=turned.vh&&turned.listTop<turned.gy,'dropped low while open, it turns to open upwards');
       await evaluate("document.querySelector('.rail-grip').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))");
       const docked=await evaluate("(()=>{const r=document.querySelector('nav.sections').getBoundingClientRect();return {right:innerWidth-r.right,saved:localStorage.getItem('brief-rail-geometry')};})()");
       assert.ok(docked.right<40&&docked.saved===null,'a double-click on the grip docks it on the right again');

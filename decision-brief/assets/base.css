@@ -509,6 +509,12 @@ nav.sections .rail-fold:focus-visible { outline: 2px solid var(--acc); outline-o
 nav.sections.rail-folded { height: auto !important; min-height: 0; }
 nav.sections.rail-folded .rail-list, nav.sections.rail-folded .rail-size { display: none; }
 nav.sections.rail-folded .rail-grip { border-bottom: 0; }
+/* Opened near the foot of the window, the list stands above its title bar and is sized from the top. */
+nav.sections.rail-up:not(.rail-folded) { flex-direction: column-reverse; }
+nav.sections.rail-up:not(.rail-folded) .rail-grip { border-bottom: 0; border-top: 1px solid color-mix(in srgb, var(--acc) 22%, var(--line)); }
+nav.sections.rail-up .rail-size { bottom: auto; top: 0; }
+nav.sections.rail-up .rail-size-sw { transform: scaleY(-1); cursor: nwse-resize; }
+nav.sections.rail-up .rail-size-se { transform: scaleY(-1); cursor: nesw-resize; }
 html.rail-docked:has(nav.sections.rail-folded) body { padding-right: 0; }
 /* The grip's six dots. The sizes are !important because this sheet sits in @layer brief and
    loses to any rule in a page's own style block. The briefing scaffold used to carry
