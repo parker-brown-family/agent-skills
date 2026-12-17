@@ -91,6 +91,7 @@
     fold.addEventListener('click', function () {
       var on = !nav.classList.contains('rail-folded');
       folded(on);
+      apply(load());
       try { localStorage.setItem(KEY + ':folded', on ? '1' : '0'); } catch (e) {}
     });
     var sizers = ['sw', 'se'].map(function (corner) {
@@ -119,17 +120,29 @@
       });
     }).observe(nav, { childList: true });
 
-    function apply(g) {
+    /* g.x and g.y are where the title bar is, and g.w and g.h the size of the open panel. It opens
+       down from the bar, or up from it when there is more room above: the bar never moves, so the
+       button that opened it is still under the pointer. `keep` holds the side during a drag. */
+    function apply(g, keep) {
       document.documentElement.classList.toggle('rail-docked', !g);
-      if (!g) { nav.style.left = nav.style.top = nav.style.width = nav.style.height = ''; nav.style.right = ''; return; }
+      if (!g) { nav.classList.remove('rail-up'); nav.style.left = nav.style.top = nav.style.width = nav.style.height = ''; nav.style.right = ''; return; }
       var w = clamp(g.w, MIN_W, innerWidth - 2 * EDGE), h = clamp(g.h, MIN_H, innerHeight - 2 * EDGE);
+      var bar = (grip.offsetHeight || 40) + 2 * nav.clientTop, y = clamp(g.y, EDGE, innerHeight - EDGE - bar);
+      var below = innerHeight - EDGE - y, above = y + bar - EDGE;
+      if (!keep) nav.classList.toggle('rail-up', h > below && above > below);
+      var up = nav.classList.contains('rail-up');
+      if (!keep) h = Math.min(h, up ? above : Math.max(below, MIN_H));
       nav.style.width = w + 'px';
       nav.style.height = h + 'px';
       nav.style.left = clamp(g.x, EDGE - w + 64, innerWidth - 64) + 'px';
-      nav.style.top = clamp(g.y, EDGE, innerHeight - 40) + 'px';
+      nav.style.top = (up && !nav.classList.contains('rail-folded') ? y + bar - h : y) + 'px';
       nav.style.right = 'auto';
     }
-    function current() { var r = nav.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+    function current() {
+      var r = nav.getBoundingClientRect(), was = load(), shut = nav.classList.contains('rail-folded');
+      // Folded, the panel is only as tall as its bar: the height it opens to is the one it had.
+      return { x: r.left, y: grip.getBoundingClientRect().top - nav.clientTop, w: r.width, h: shut ? (was ? was.h : innerHeight * .35) : r.height };
+    }
     apply(load());
     addEventListener('resize', function () { var g = load(); if (g) apply(g); });
 
@@ -149,13 +162,14 @@
         handle.setPointerCapture(e.pointerId);
         var start = current(), x0 = e.clientX, y0 = e.clientY;
         nav.classList.add('rail-moving');
-        function on(ev) { apply(move(start, ev.clientX - x0, ev.clientY - y0)); }
+        var last = null;
+        function on(ev) { last = move(start, ev.clientX - x0, ev.clientY - y0); apply(last, true); }
         function off() {
           handle.removeEventListener('pointermove', on);
           handle.removeEventListener('pointerup', off);
           handle.removeEventListener('pointercancel', off);
           nav.classList.remove('rail-moving');
-          save(current());
+          if (last) { last.h = Math.max(MIN_H, last.h); save(last); apply(last); }
         }
         handle.addEventListener('pointermove', on);
         handle.addEventListener('pointerup', off);
@@ -163,8 +177,9 @@
       });
     }
     drag(grip, function (s, dx, dy) { return { x: s.x + dx, y: s.y + dy, w: s.w, h: s.h }; });
-    drag(sizers[0], function (s, dx, dy) { var w = Math.max(MIN_W, s.w - dx); return { x: s.x + s.w - w, y: s.y, w: w, h: s.h + dy }; });
-    drag(sizers[1], function (s, dx, dy) { return { x: s.x, y: s.y, w: s.w + dx, h: s.h + dy }; });
+    drag(sizers[0], function (s, dx, dy) { var w = Math.max(MIN_W, s.w - dx); return { x: s.x + s.w - w, y: s.y, w: w, h: taller(s, dy) }; });
+    drag(sizers[1], function (s, dx, dy) { return { x: s.x, y: s.y, w: s.w + dx, h: taller(s, dy) }; });
+    function taller(s, dy) { return s.h + (nav.classList.contains('rail-up') ? -dy : dy); }
     function dock() { save(null); apply(null); }
     grip.addEventListener('dblclick', function (e) { if (e.target !== fold) dock(); });
     grip.addEventListener('keydown', function (e) {
@@ -173,8 +188,8 @@
       if (!d) return;
       e.preventDefault();
       var g = current();
-      apply({ x: g.x + d[0], y: g.y + d[1], w: g.w, h: g.h });
-      save(current());
+      g = { x: clamp(g.x + d[0], EDGE - g.w + 64, innerWidth - 64), y: clamp(g.y + d[1], EDGE, innerHeight - EDGE - grip.offsetHeight), w: g.w, h: (load() || g).h };
+      save(g); apply(g);
     });
   }
 
