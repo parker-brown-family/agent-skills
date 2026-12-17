@@ -39,7 +39,7 @@ MIRROR = re.compile(r'<!--\nREADER NOTES —.*?-->', re.S)
 CONTENT = re.compile(r'<!--brief-content-->(.*?)<!--/brief-content-->', re.S)
 VOID_TAGS = set('area base br col embed hr img input link meta param source track wbr'.split())
 # An HTML build reads these from the sibling skills; Markdown needs none of them.
-KIT_FILES = [KIT / 'assets/base.css', KIT / 'assets/notes.css', KIT / 'assets/notes.js',
+KIT_FILES = [KIT / 'assets/base.css', KIT / 'assets/notes.css', KIT / 'assets/notes.js', KIT / 'assets/forward.js',
              KIT / 'reference/notes-markup.html', KIT / 'scripts/brief-wall', LOOK / 'assets/sections.js']
 # A scaffold's unwritten passages. `check` refuses a brief that still carries one.
 UNWRITTEN = 'TODO(brief)'
@@ -723,6 +723,9 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
     note_js = note_js.replace(hook, "if (el.hasAttribute('data-brief-anchor')) id = el.getAttribute('data-brief-anchor');\n        else " + hook)
     if '</script' in note_js.lower():
         raise Refusal('canonical notes script contains a closing script tag')
+    forward_js = read(KIT / 'assets/forward.js')
+    if '</script' in forward_js.lower():
+        raise Refusal('canonical forward script contains a closing script tag')
     wall = pick_wall(old if old is not None else wall_from, no_wall)
     revision = content_revision(text, identity, purpose)
     meta = {'id': identity, 'medium': 'html', 'purpose': purpose, 'revision': revision, 'feedback_revision': revision,
@@ -764,7 +767,7 @@ def _build(source, output, identity=None, purpose=None, no_wall=False, discard_e
     age_js = read(HERE / 'assets/age-badge.js')
     if '</script' in age_js.lower():
         raise Refusal('age badge script contains a closing script tag')
-    payload += '<script>' + read(LOOK / 'assets/sections.js') + '</script><script>' + note_js + '</script><script>' + bridge + '</script><script>' + reading_js + '</script><script>' + age_js + '</script>'
+    payload += '<script>' + read(LOOK / 'assets/sections.js') + '</script><script>' + note_js + '</script><script>' + forward_js + '</script><script>' + bridge + '</script><script>' + reading_js + '</script><script>' + age_js + '</script>'
     if 'data-post-kit' in text:  # a brief that hands over a video to post (reference/posting.md)
         post_js = read(HERE / 'assets/post-kit.js')
         if '</script' in post_js.lower():

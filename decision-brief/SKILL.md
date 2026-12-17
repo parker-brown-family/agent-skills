@@ -26,7 +26,8 @@ Everything else in this skill is a default you may override. These four are not.
 ### 1 · Notes on every element
 
 Copy `assets/notes.js`, `assets/notes.css` and the markup block from
-`reference/notes-markup.html` into the file. Inline them — a brief must survive being
+`reference/notes-markup.html` into the file, and `assets/forward.js` in a script element of
+its own after notes.js (`brief.py html` does all of it). Inline them — a brief must survive being
 emailed as one file, so no external `src`.
 
 > **Inlining trap.** An HTML parser ends a `<script>` element at the first literal closing
@@ -54,6 +55,33 @@ concur rides in the map as `[<anchor>] <question>  ✓ concur` and is baked into
 objection. Read a decision with a concur and no note as *approved as recommended*.
 
 Never ship a brief without it.
+
+#### What is being noted comes forward
+
+`forward.js` brings the element itself to the front, as large as the window allows, and the rest
+of the page goes out of focus behind it. The notes open below or beside it and never cover it. A
+heading brings its whole section, and a table row brings its table with the row marked. It is the
+live element and not a copy, so a video plays and an option can still be picked.
+
+Sound and video also get a timeline. Drag a range and it plays round and round; type a time for the
+hundredth of a second; on a video, keep a still and draw boxes on it. What was chosen opens the
+note's own text, so no format changes and every program that carries notes carries it:
+
+    [film.mp4 0:14.00–0:21.00; still 0:17.42 box 32%,10% to 58%,40%] The cut lands late.
+
+**Reading one:** the times are that file's own clock, and a box is left,top to right,bottom in
+percent of the frame. Look at exactly that before you answer:
+
+```sh
+ffmpeg -ss 14 -to 21 -i film.mp4 range.mp4
+ffmpeg -ss 17.42 -i film.mp4 -frames:v 1 still.png
+```
+
+A player whose source is embedded in the page has no file name, so its note says `audio` or
+`video 2` and the anchor says which passage it is in. The sound's shape is drawn where the page may
+read the file: served by Artifactory or `brief.py open`, or embedded. A page opened straight from
+the disk gets a plain track that works the same. `tests/forward.test.mjs` works it with a real
+mouse; run it after any change here.
 
 #### Persistence
 

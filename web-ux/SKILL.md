@@ -33,6 +33,20 @@ Where the effect cannot run (no WebGL2, a page taller than the GPU's largest tex
 takes its place and the page still works. When the layer draws a *picture* of the page, the picture and the page must
 agree to the pixel: section 7.
 
+**H5. An overlay about a thing shows the thing.** A comment box opened over the middle of the page and blurred everything
+behind it, the passage being commented on included. Parker, 2026-12-17: *"we need to see the element that we're
+annotating. It's fine to have the background blurred ... brings forward the element that we are annotating so that it
+fills the entire screen."* Bring the subject to the front at the size the window allows, put the rest out of focus and
+out of reach, and open the box out of the edge it shares with the subject, never over it. Lift the live element and not a
+copy: set `popover="manual"` on it and call `showPopover()`, and it enters the browser's top layer without moving in the
+document, so a video keeps its place, its styles still apply, and no ancestor's `overflow` or `transform` clips it. Leave
+a blank of the same size in its room. Pictures may shrink to fit; words never do, they scroll. Give the box its full size
+at once (H1). About 400 ms up and 330 ms home, to the place it came from, and none of it under reduced motion. If the
+subject plays, it must still play in front, with a way to say which seconds are meant. Working example:
+[`decision-brief/assets/forward.js`](../decision-brief/assets/forward.js); its check,
+`decision-brief/tests/forward.test.mjs`, asserts that the box does not cover the subject and that closing leaves the
+page's HTML the same to the letter.
+
 ## 2. Find what a person types
 
 **F1. Index what the reader will search for, not what we wrote about it.** A reading shelf indexed only our one-line note
@@ -801,6 +815,13 @@ number and the page on screen agree.
   `page.screenshot` also stalls mid-transition.
 - Cross-page view transitions need one origin, and every `file://` page is its own. Opened from disk, M4 to M7 look
   broken when they are not; serve the folder over http.
+- Chromium writes `el.style` changes back to the `style` attribute late. Remove the attribute before anything has read it
+  and an empty `style=""` stays behind, at random. Read it (`el.getAttribute('style')`), then remove it.
+- A video with a poster takes the poster's shape until its first frame is drawn, so a box measured early is wrong. Watch
+  it with a `ResizeObserver`.
+- Headless Chromium composites in software, so its frame rates say nothing about a real screen: one opening measured 13
+  frames a second there and 55 on the card. Run headed Chromium inside `sway` with `WLR_BACKENDS=headless`, a private
+  `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` unset: the real card, and no window on anybody's desktop.
 - Two `wrangler dev` servers on one machine collide on an internal socket as well as on `--port` ("Address already in use
   (socket direct:1:default)"). Give the second its own `--inspector-port`.
 - Two agents in one working tree share one git index. Staging your own hunks with `git update-index` while another agent
