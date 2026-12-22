@@ -251,6 +251,17 @@ test('with motion allowed, the film flies up and the notes zip open', async (p, 
   await p.locator('#film').scrollIntoViewIfNeeded(); await p.locator('#film').hover(); await p.locator('#film > .note-btn').click();
   ok(await p.evaluate(() => ['#film', '#d-note'].every((s) => document.querySelector(s).getAnimations().length === 1)), 'both are moving');
 });
+test('the note box shows again after memory was cleared while the last one closed', async (p, ok) => {
+  await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.reload();
+  const c = await p.context().newCDPSession(p);
+  for (let i = 0; i < 3; i++) {
+    await p.locator('#film').hover(); await p.locator('#film > .note-btn').click(); await p.waitForTimeout(700);
+    ok(await p.evaluate(() => getComputedStyle(document.querySelector('#d-note')).clipPath) === 'none', 'the box is there to be seen, opening ' + (i + 1));
+    /* The film takes longer home than its box, so there is time to clear memory between the two. */
+    await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('#film').getAnimations().forEach((a) => { a.playbackRate = .3; }));
+    await p.waitForTimeout(400); await c.send('HeapProfiler.collectGarbage'); await gone(p);
+  }
+});
 
 let bad = 0;
 for (const t of tests) {
