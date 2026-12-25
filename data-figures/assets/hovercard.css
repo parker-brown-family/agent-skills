@@ -25,4 +25,3 @@ figure svg path.hit:hover,figure svg path.hit:focus-visible{stroke:color-mix(in 
 .thisis b{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-right:.5em}
 .tp-chips{display:flex;gap:3px;margin:3px 0 4px}.tp-chips i{display:block;width:13px;height:13px;border-radius:3px;border:1.5px solid}
 .tp-task{display:block;font:500 11px var(--mono);color:var(--dim)}
-@media (max-width:700px){
