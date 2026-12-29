@@ -1,6 +1,6 @@
 ---
 name: web-ux
-description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, a picture pressed in a list grows into the top of the page it opens and Back shrinks it home, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and costs little memory and no visible wait because it is drawn in strips, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, a card that opens its own page, a \"similar\" or \"more by\" row, a gallery or marketplace, a picture that \"grows into place\", a shared-element or hero transition, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", a page that is \"slow\" or \"heavy\", \"uses too much memory\", \"make it faster\", web performance, keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
+description: "How a web page should behave, as rules you can test: nothing moves under the reader while they type or read, search finds what a person would actually type, every jump lands lit on the one thing it went to, a tooltip is a small organised card in the site's look rather than the browser's grey line, dense results arrive organised, the keyboard works without the mouse from the moment anything opens, a page turn lands on the page it names, a page switch changes the page but never the ground behind it, a picture pressed in a list grows into the top of the page it opens and Back shrinks it home, every site ships light and dark, an embedded demo of somebody else's site is framed as theirs with its own settings and its own colours, a page someone plays with clears in one tap with Undo and never turns a drag into a click, and a document shown inside a themed site wears the theme with the original one click away, an effect that draws a picture of the page (a CRT bend, a lens) puts every pixel where the live page is, at every browser zoom, and costs little memory and no visible wait because it is drawn in strips, and a queue of tasks or messages to work through is a triage screen: one page that never scrolls, a belt of cards over the one open item, with the way out on the right, a heading or a name breaks between words and shrinks when one word is too long, never in the middle of a word, and a glossary is a web: every term says where it sits in the process, names what could take its place, and links each related term to an entry of its own, both ways. Each rule names the failure that earned it and the check that catches it, including scripts that measure whether an overlay holds still, whether its keys work the moment it opens, and what a page switch looks like frame by frame. Use when building or reviewing any interactive web surface — a search box or command palette, a dialog, a results list, a reader, a dashboard, a private project site — and when someone says it \"jumps around\", \"is too snappy\", \"snaps\" or \"throbs\" between pages, the wallpaper or background \"keeps changing\", view transitions, a card that opens its own page, a \"similar\" or \"more by\" row, a gallery or marketplace, a picture that \"grows into place\", a shared-element or hero transition, \"can't find X\", \"is too dense\", \"needs keyboard nav\", \"the arrow keys do nothing\", a PDF or document reader, a PDF that \"looks too white\" in a dark theme, a WebGL or canvas layer over the page, a CRT effect, text that is \"hard to read\", \"low contrast\" or \"can't read the selected one\", checking colours across themes, clicks that \"land beside\" what is drawn, a \"pixel target offset\", something wrong \"only at 90% zoom\", a page that is \"slow\" or \"heavy\", \"uses too much memory\", \"make it faster\", web performance, keyboard shortcuts, a queue of things to send, call, answer or review one at a time, a \"triage\" layout, a \"conveyor belt\" of cards, a campaign or outreach manager, a page that \"never scrolls\", a \"work surface\" for getting through a list, a glossary, terms of art or \"Wikipedia style\" related terms, tooltips, a \"title\" attribute, hover text that looks \"machine-like\", \"web UX\", or \"/web-ux\". For how it looks (colour, type, spacing, depth, motion timings), use design-language; this skill is how it acts."
 license: MIT
 ---
 
@@ -681,6 +681,56 @@ and a colour-blind reader.
 that is hard to read in the lit corner. Blend the light at the brightest point text can reach, and test the body text
 there and the coloured heading where the light has fallen to a third. In light mode the same light needs about two thirds
 of the strength.
+
+## 16. A line breaks between words, never inside one
+
+A card about King Nebuchadnezzar opened on a phone with its heading set as NEBUCHADNEZZA / R OF BABYLON. The heading had
+`overflow-wrap: anywhere`, put there so that a long name could not run out of the card. Its owner, 2026-12-29: *"we live in
+the future and we deserve to fix everything ... Whether a word has to be shrunk down if it's a single word or whatever ...
+Line breaks being awkward is a big thing."* Every screen had passed a broken-word check, because no screen in that check
+happened to show a long name.
+
+**W1. A heading, a name or a button label breaks between words, and shrinks when one word is too long.** Three properties:
+
+```css
+h1, h2, h3, .name, .button-label {
+  overflow-wrap: normal;    /* never inside a word */
+  text-wrap: balance;       /* lines of about the same length */
+  text-fit: shrink;         /* its longest word is too wide: all of it comes down together */
+  min-width: 0;             /* a flex or grid child: or the row grows and nothing shrinks */
+}
+@supports not (text-fit: shrink) { h1, h2, h3, .name, .button-label { overflow-wrap: break-word; } }
+```
+
+`text-fit` is CSS Text Level 5, in Chrome, Edge and Android WebView from version 150; Firefox and Safari do not have it, so
+they take the last line. It does nothing to words that already fit. With `overflow-wrap: anywhere` or `break-word` on the
+same element the word breaks and nothing shrinks, so take those off first.
+
+**W2. Prose is `text-wrap: pretty`.** It keeps one word from standing alone on the last line. `balance` is for short text:
+Chrome gives up on it after a few lines, and a balanced paragraph wastes the width.
+
+**W3. `overflow-wrap: anywhere` is for web addresses and codes**, which have no spaces and mean nothing when read aloud.
+Never put it on a name to stop an overflow. `hyphens: auto` is no answer for names either: Chrome leaves most capitalised
+words alone.
+
+**W4. Give the words the room before shrinking them.** That heading kept 38 px clear on both sides, all the way down, for a
+close button that is one line tall. Two small floats beside the first line gave the name the whole card below it, and the
+longest name went from 4.7 px to 14.2 px on the smallest phone at the largest reading size.
+
+**W5. What is read as one thing stays on one line.** A no-break space joins a day to its month (7 January), an ordinal to
+its century, "St." to the name after it, and in a heading a little word to its name (of Babylon). Do it where the text is
+written to the page, not in the data, or searches and word matching stop finding it.
+
+**W6. Test with the longest words you have, in every place that shows one.** Put each long word of the real data into each
+heading, row and button, at 320, 360 and 412 px, at the normal and the largest text size. Fail on a word whose
+`Range.getClientRects()` have different tops, on one that runs past its card, and on one drawn too small to read. Work out
+the drawn size from the height of the rectangle: `text-fit` does not change the computed `font-size`. The person may have
+enlarged the text on purpose (WCAG 1.4.4), so set the smallest size you accept and check it.
+
+Sources: [MDN, text-fit](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-fit),
+[CSS Text Level 5](https://drafts.csswg.org/css-text-5/),
+[Chrome, text layout and legibility](https://developer.chrome.com/docs/modern-web-guidance/guides/visual-design/improve-text-layout-and-legibility),
+[WCAG 1.4.10, Reflow](https://www.w3.org/WAI/WCAG22/understanding/reflow.html).
 
 ## Check before handing over
 
